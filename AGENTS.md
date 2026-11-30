@@ -68,6 +68,7 @@ The Google Calendar is **auto-populated daily** from external sources, alongside
 - **Sources:** YSBD (You Should Be Dancing) class/workshop/party schedule, and a private Thursday Practice Google Sheet. Each reconciled into the same calendar.
 - **`scripts/fetch-ysbd.mjs`** — scrapes YSBD's three MindBody/Healcode schedule widgets via the **JSONP** `load_markup` endpoint (the `.json` twin flakes with intermittent 500s — use JSONP). Keeps anything mentioning "balboa" in name OR description.
 - **`scripts/sync-calendar.mjs`** (YSBD) and **`scripts/sync-thursday.mjs`** (sheet) — reconcile insert/update/delete into the calendar.
+- **Cancelling a practice:** keep the row's date in the sheet and write "Cancelled" in its Hosts (or More info) cell. The sync keeps the event but retitles it "CANCELLED – Balboa Practice". Deleting the row removes the event instead.
 - **Daily job:** `.github/workflows/ysbd-sync.yml`, cron 11:00 UTC, two steps (YSBD + Thursday). `.github/workflows/practice-dry-run.yml` is a manual read-only preview.
 - **Auth:** Google service account (`calendar-sync@nycbalboa-sync.iam.gserviceaccount.com`, "Make changes to events"); key + calendar id in GitHub Secrets (`GOOGLE_SERVICE_ACCOUNT_KEY`, `CALENDAR_ID`). `scripts/package.json` keeps `googleapis` OUT of the site build.
 

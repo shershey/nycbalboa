@@ -20,6 +20,11 @@
 //   • Skips creating a copy of anything an organizer already hand-entered.
 //   • Skips quietly (exit 0) if credentials are absent.
 //
+// CANCELLING A PRACTICE: keep the row's date and write "Cancelled" (any text
+// containing "cancel", any case) in its Hosts or More info cell. The event stays
+// on the calendar, retitled "CANCELLED – Balboa Practice", so anyone checking the
+// date gets a clear answer. Removing the text restores the normal event.
+//
 // Env: GOOGLE_SERVICE_ACCOUNT_KEY, CALENDAR_ID (same as the YSBD sync).
 // Usage: node scripts/sync-thursday.mjs [--apply]
 // Install deps: npm install --prefix scripts
@@ -34,6 +39,7 @@ const SUMMARY = 'Balboa Practice'; // day-neutral: correct whether a row is a Th
 const DEFAULT_TIME = { start: '19:30', end: '21:30' }; // fallback if a row's Time is blank/unparseable
 
 const APPLY = process.argv.includes('--apply');
+const CANCELLED_PREFIX = 'CANCELLED – ';
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 // ── date / time parsing ─────────────────────────────────────────────────────
@@ -59,7 +65,7 @@ function ymd(year, mo, d) {
 
 // Parse "M/D", "M/D/YYYY", "M/D/YY". Infer the year for no-year (or typo'd) cells
 // by choosing whichever nearby year lands the date closest to today.
-function parseDate(s, today) {
+export function parseDate(s, today) {
   const m = (s || '').trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
   if (!m) return null;
   const mo = +m[1];
@@ -106,23 +112,34 @@ function parseTimeRange(s) {
 
 const eventId = (date) => sha(`thursday|${date}`);
 
-function contentHash(p) {
+// A row is cancelled if its Hosts or More info cell mentions "cancel"
+// (Cancelled / canceled / CANCELLED - holiday …).
+export const isCancelled = (p) => /cancel/i.test(`${p.hosts || ''} ${p.moreInfo || ''}`);
+
+export function contentHash(p) {
   // Include SUMMARY so a title change (e.g. the Thursday→Wednesday rename) is
   // detected as an update and propagates to events that already exist, not just
   // to newly-created ones.
-  return sha([SUMMARY, p.hosts, p.time, p.location, p.moreInfo, p.start, p.end].join('|')).slice(0, 16);
+  // The cancelled marker is appended only when set, so hashes of normal
+  // (non-cancelled) events are unchanged and existing events don't all churn.
+  const parts = [SUMMARY, p.hosts, p.time, p.location, p.moreInfo, p.start, p.end];
+  if (isCancelled(p)) parts.push('cancelled');
+  return sha(parts.join('|')).slice(0, 16);
 }
 
-function buildEvent(p) {
+export function buildEvent(p) {
+  const cancelled = isCancelled(p);
   const lines = [];
-  if (p.hosts) lines.push(`Hosts: ${p.hosts}`);
+  if (cancelled) lines.push('This practice is cancelled.', '');
+  // A "Cancelled – holiday" note in the Hosts cell reads as a note, not as hosts.
+  if (p.hosts) lines.push(cancelled && /cancel/i.test(p.hosts) ? `Note: ${p.hosts}` : `Hosts: ${p.hosts}`);
   if (p.time) lines.push(`Time: ${p.time}`);
   if (p.moreInfo) lines.push('', `More info: ${p.moreInfo}`);
   lines.push('', 'Auto-synced from the NYC Balboa Thursday Practice schedule.');
 
   const event = {
     id: eventId(p.date),
-    summary: SUMMARY,
+    summary: cancelled ? CANCELLED_PREFIX + SUMMARY : SUMMARY,
     location: p.location || undefined,
     description: lines.join('\n'),
     start: { dateTime: `${p.date}T${p.start}:00`, timeZone: TIMEZONE },
@@ -222,7 +239,7 @@ async function main() {
   }
 
   console.error(
-    `Sheet: ${desired.size} upcoming practices (skipped ${skippedPast} past, ${unparseable} unparseable dates).`
+    `Sheet: ${desired.size} upcoming practices, ${[...desired.values()].filter((e) => e.summary.startsWith(CANCELLED_PREFIX)).length} marked cancelled (skipped ${skippedPast} past, ${unparseable} unparseable dates).`
   );
 
   // 3. List existing events in the window; split ours vs hand-entered.
@@ -318,7 +335,10 @@ async function main() {
   console.error(`\nDone. Created ${toInsert.length}, updated ${toUpdate.length}, deleted ${toDelete.length}.`);
 }
 
-main().catch((err) => {
-  console.error('\nThursday sync failed:', err.message);
-  process.exit(1);
-});
+// Run only when invoked directly (so tests can import the helpers above).
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    console.error('\nThursday sync failed:', err.message);
+    process.exit(1);
+  });
+}
