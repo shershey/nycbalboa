@@ -1,0 +1,104 @@
+---
+// The "register for the next series" card at the top of the homepage.
+import RoleMeters from './RoleMeters.astro';
+import { money, shortDay, timeRange } from '../../lib/classes/model.js';
+
+const { month } = Astro.props;
+const first = month.weeks[0];
+const startLine = month.started
+  ? `Started ${shortDay(month.firstClass)} · join until ${shortDay(month.registrationClosesAt)}`
+  : `Starts ${shortDay(month.firstClass)}`;
+---
+<article class="class-card" aria-labelledby="class-card-title">
+  <div class="class-card__body">
+    <span class="class-card__eyebrow">Learn Balboa · Wednesdays {timeRange(first.startsAt, first.endsAt)}</span>
+    <h2 id="class-card-title">{month.name}: Beginner {month.className}</h2>
+    <span class="class-card__facts">{startLine} · {month.weeks.length} weeks · from {money(month.weeklyRates.Student)}/week</span>
+    <RoleMeters month={month} />
+    <span class="class-card__rule">A new series starts the first Wednesday of every month. No partner or experience needed.</span>
+  </div>
+  <a class="class-card__button" href={`/classes?month=${month.key}#register`}>Register</a>
+</article>
+
+<style>
+  .class-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.1rem 1.5rem;
+    align-items: end;
+    margin-bottom: 2rem;
+    padding: 1.4rem clamp(1.1rem, 4vw, 1.75rem);
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--burgundy);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .class-card__body {
+    display: grid;
+    min-width: 0;
+  }
+
+  .class-card__eyebrow {
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .class-card h2 {
+    margin: 0.35rem 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--burgundy-dark);
+    font-size: clamp(1.55rem, 4.5vw, 2rem);
+    line-height: 1.1;
+  }
+
+  .class-card h2::before {
+    display: none;
+  }
+
+  .class-card__facts {
+    margin-top: 0.4rem;
+    color: #4d4540;
+    font-size: 0.98rem;
+  }
+
+  .class-card__rule {
+    margin-top: 0.8rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .class-card__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 1.5rem;
+    color: var(--paper-light);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    background: var(--burgundy);
+    border-radius: 0.3rem;
+  }
+
+  .class-card__button:hover {
+    color: var(--paper-light);
+    background: var(--burgundy-dark);
+  }
+
+  @media (max-width: 620px) {
+    .class-card {
+      grid-template-columns: 1fr;
+    }
+
+    .class-card__button {
+      width: 100%;
+    }
+  }
+</style>

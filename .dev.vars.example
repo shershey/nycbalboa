@@ -1,0 +1,14 @@
+# Secrets for the beginner classes feature (/classes). Copy this file to
+# .dev.vars for `npm run dev` (it's gitignored). In production these are set as
+# Cloudflare secrets on the nycbalboa Worker, never committed.
+
+# Show example classes without Google credentials (local previews only).
+CLASSES_SAMPLE_DATA=true
+
+# The calendar-sync service account's JSON key, on one line. It has edit access
+# to the "NYC Balboa Beginner Classes" sheet.
+# GOOGLE_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
+
+# Stripe: use the test-mode (sandbox) keys until launch.
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...

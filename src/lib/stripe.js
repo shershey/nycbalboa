@@ -1,0 +1,87 @@
+// Minimal Stripe client for Cloudflare Workers (plain fetch, no SDK).
+// Secrets: STRIPE_SECRET_KEY (sk_test_… or sk_live_…) and STRIPE_WEBHOOK_SECRET (whsec_…).
+
+const API = 'https://api.stripe.com/v1';
+const encoder = new TextEncoder();
+
+export class StripeNotConfiguredError extends Error {
+  constructor() {
+    super('STRIPE_SECRET_KEY is not set');
+  }
+}
+
+export function stripeConfigured(env) {
+  return Boolean(env.STRIPE_SECRET_KEY);
+}
+
+// Registrations made with a test key are tagged "test" so they never count toward
+// the real class totals once the live key is in place.
+export function stripeMode(env) {
+  return String(env.STRIPE_SECRET_KEY || '').startsWith('sk_live_') ? 'live' : 'test';
+}
+
+// Stripe takes nested params as form fields: line_items[0][price_data][currency]=usd
+function encodeForm(value, prefix = '', out = new URLSearchParams()) {
+  for (const [key, item] of Object.entries(value)) {
+    if (item === undefined || item === null) continue;
+    const name = prefix ? `${prefix}[${key}]` : key;
+    if (typeof item === 'object') encodeForm(item, name, out);
+    else out.append(name, String(item));
+  }
+  return out;
+}
+
+async function stripeRequest(env, method, path, params) {
+  if (!stripeConfigured(env)) throw new StripeNotConfiguredError();
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: params ? encodeForm(params).toString() : undefined,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(`Stripe error: ${data.error?.message || response.status}`);
+  return data;
+}
+
+export function createCheckoutSession(env, params) {
+  return stripeRequest(env, 'POST', '/checkout/sessions', params);
+}
+
+export function retrieveCheckoutSession(env, sessionId) {
+  return stripeRequest(env, 'GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+function toHex(buffer) {
+  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Checks the Stripe-Signature header and returns the parsed event, or throws.
+export async function verifyWebhook(payload, signatureHeader, secret, toleranceSeconds = 300) {
+  if (!secret) throw new Error('STRIPE_WEBHOOK_SECRET is not set');
+  if (!signatureHeader) throw new Error('Missing Stripe-Signature header');
+
+  const parts = signatureHeader.split(',').map((part) => part.split('='));
+  const timestamp = parts.find(([k]) => k === 't')?.[1];
+  const signatures = parts.filter(([k]) => k === 'v1').map(([, v]) => v);
+  if (!timestamp || signatures.length === 0) throw new Error('Malformed Stripe-Signature header');
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > toleranceSeconds) throw new Error('Stripe webhook is too old');
+
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ]);
+  const expected = toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(`${timestamp}.${payload}`)));
+  if (!signatures.some((signature) => timingSafeEqual(signature, expected))) {
+    throw new Error('Stripe webhook signature does not match');
+  }
+  return JSON.parse(payload);
+}
