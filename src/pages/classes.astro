@@ -57,16 +57,16 @@ const problems = {
 const problem = problems[params.get('problem') ?? ''];
 
 // Benefactor is a sliding scale: show its range instead of one price.
-const benefactorRangeText = (range) => `${money(range.min)} to ${money(range.max)}`;
+// A range with no maximum reads "$21+" / "$21 or more".
+const shortRange = (range) => (range.max === null ? `${money(range.min)}+` : `${money(range.min)}–${money(range.max)}`);
+const benefactorRangeText = (range) =>
+  range.max === null ? `of ${money(range.min)} or more` : `from ${money(range.min)} to ${money(range.max)}`;
 const rateNote = (rate) =>
   rate === 'Benefactor'
-    ? `${money(month.benefactor.min)}–${money(month.benefactor.max)}/class`
+    ? `${shortRange(month.benefactor)}/class`
     : `${money(month.weeklyRates[rate])}/class · ${money(month.totals[rate])}`;
-const tablePrice = (rate, pricing) => {
-  if (rate !== 'Benefactor') return money(classes.settings.rates[pricing][rate]);
-  const range = classes.settings.benefactorRange[pricing];
-  return `${money(range.min)}–${money(range.max)}`;
-};
+const tablePrice = (rate, pricing) =>
+  rate === 'Benefactor' ? shortRange(classes.settings.benefactorRange[pricing]) : money(classes.settings.rates[pricing][rate]);
 const waitlisted = params.get('waitlisted');
 const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 ---
@@ -170,9 +170,9 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
                 Your amount per class
                 <span class="amount-input">
                   <span aria-hidden="true">$</span>
-                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={month.benefactor.min} max={month.benefactor.max} value={month.benefactor.default} data-weeks={month.weeks.length} />
+                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={month.benefactor.min} max={month.benefactor.max ?? undefined} value={month.benefactor.default} data-weeks={month.weeks.length} />
                 </span>
-                <small>Any whole-dollar amount from {benefactorRangeText(month.benefactor)}. Thank you for helping keep student prices low.</small>
+                <small>Any whole-dollar amount {benefactorRangeText(month.benefactor)}. Thank you for helping keep student prices low.</small>
               </label>
             </fieldset>
             <div class="total">
