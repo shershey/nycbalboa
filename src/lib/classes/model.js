@@ -80,7 +80,13 @@ export function pairOrderer(random = Math.random) {
   };
 }
 
-export const money =(amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+// Whole-dollar benefactor amount per class, or null if it's missing or out of range.
+export function parseBenefactorAmount(value, { min, max }) {
+  const amount = Number(String(value ?? '').trim().replace(/^\$/, ''));
+  return Number.isInteger(amount) && amount >= min && amount <= max ? amount : null;
+}
+
+export const money = (amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
 // "7–8pm", or "11am–12:30pm" when the halves of the day differ.
 export function timeRange(start, end) {
@@ -128,6 +134,11 @@ export function parseSettings(rows) {
         Regular: rate('rate_regular_door', 18),
         Benefactor: rate('rate_benefactor_door', 30),
       },
+    },
+    // Benefactors pick their own amount per class within these ranges.
+    benefactorRange: {
+      advance: { min: rate('benefactor_min_advance', 21), max: rate('benefactor_max_advance', 50) },
+      door: { min: rate('benefactor_min_door', 21), max: rate('benefactor_max_door', 50) },
     },
     defaultCap: rate('default_cap', 12),
     classStart: parseTime(byKey.class_start, { hour: 19, minute: 0 }),
@@ -203,7 +214,16 @@ export function buildClasses([settingsRows, monthRows, weekRows, teacherRows, re
       const advanceEndsAt = firstClass ? new Date(firstClass.getTime() - settings.advanceCutoffHours * 3_600_000) : null;
       const pricing = advanceEndsAt && now >= advanceEndsAt ? 'door' : 'advance';
       const weeklyRates = settings.rates[pricing];
-      const totals = Object.fromEntries(RATES.map((rate) => [rate, weeklyRates[rate] * weeks.length]));
+      const range = settings.benefactorRange[pricing];
+      const benefactor = {
+        min: range.min,
+        max: Math.max(range.min, range.max),
+        // The Benefactor rate is where the amount box starts, kept inside the range.
+        default: Math.min(Math.max(weeklyRates.Benefactor, range.min), Math.max(range.min, range.max)),
+      };
+      const totals = Object.fromEntries(
+        RATES.map((rate) => [rate, (rate === 'Benefactor' ? benefactor.default : weeklyRates[rate]) * weeks.length])
+      );
 
       return {
         key,
@@ -225,6 +245,7 @@ export function buildClasses([settingsRows, monthRows, weekRows, teacherRows, re
         pricing,
         weeklyRates,
         totals,
+        benefactor,
       };
     })
     .sort((a, b) => a.key.localeCompare(b.key));

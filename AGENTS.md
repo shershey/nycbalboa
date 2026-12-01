@@ -60,6 +60,7 @@ Monthly beginner series on Wednesdays, with Lead/Follow caps, Stripe payments an
 
 - **Source of truth:** the "NYC Balboa Beginner Classes" Google Sheet (ID in `src/lib/classes/config.js`). Tabs: Settings (rates, caps, times, cutoffs, venue), Months, Weeks (teachers per date), Teachers (`/learn#anchor`), Registrations, Waitlist. Organizers edit the sheet, not the code. Teacher anchors are the `id`s on the cards in `src/content/learn.md`.
 - **Nothing is set up in Stripe per month.** `/api/classes/checkout` works out the price from the sheet and creates a Stripe Checkout Session; `/api/stripe-webhook` and `/classes/thanks` add the paid registration to the Registrations tab (deduplicated by payment ID). Cash/Venmo sign-ups are typed into that tab by hand.
+- **Benefactor is a sliding scale:** students pick a whole-dollar amount per class within Settings `benefactor_min_*` / `benefactor_max_*` (advance vs. door); the Benefactor rate is the starting value. The checkout endpoint re-checks the range.
 - **Counts** = Registrations rows with Status `Paid` whose Mode matches the Stripe key (`test` with `sk_test_…`, `live` with `sk_live_…`).
 - **Secrets** (Cloudflare Worker secrets in production; `.dev.vars` locally, see `.dev.vars.example`): `GOOGLE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. `CLASSES_SAMPLE_DATA=true` shows example data without credentials.
 - Code: `src/lib/classes/` (schedule logic, sheet writes, preview flag), `src/lib/google-sheets.js`, `src/lib/stripe.js` — plain `fetch`, no extra dependencies.

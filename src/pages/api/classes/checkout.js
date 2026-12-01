@@ -2,7 +2,7 @@
 // The price is always worked out here from the sheet, never taken from the form.
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
-import { loadClasses } from '../../../lib/classes/model.js';
+import { loadClasses, parseBenefactorAmount } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { createCheckoutSession, StripeNotConfiguredError } from '../../../lib/stripe.js';
 
@@ -34,12 +34,21 @@ export async function POST(context) {
   if (!month) return back('closed');
   if (month.spotsLeft[role] <= 0) return back(`full-${role.toLowerCase()}`);
 
+  // Benefactors choose their own amount per class within the sheet's range.
+  let perClass = month.weeklyRates[rate];
+  if (rate === 'Benefactor') {
+    perClass = parseBenefactorAmount(form.get('benefactor_amount'), month.benefactor);
+    if (perClass === null) return back('benefactor-amount');
+  }
+  const total = perClass * month.weeks.length;
+
   const origin = new URL(request.url).origin;
   const description = `Beginner ${month.className} · ${month.label} · ${role}`;
   const metadata = {
     month: month.key,
     role,
     rate,
+    per_class: perClass,
     pricing: month.pricing,
     weeks: month.weeks.length,
     class: month.className,
@@ -53,10 +62,10 @@ export async function POST(context) {
           quantity: 1,
           price_data: {
             currency: 'usd',
-            unit_amount: Math.round(month.totals[rate] * 100),
+            unit_amount: Math.round(total * 100),
             product_data: {
               name: description,
-              description: `${month.weeks.length} Wednesdays · ${rate} rate${month.pricing === 'door' ? ' (door)' : ''}`,
+              description: `${month.weeks.length} Wednesdays · ${rate} rate, $${perClass} a class${month.pricing === 'door' ? ' (door)' : ''}`,
             },
           },
         },

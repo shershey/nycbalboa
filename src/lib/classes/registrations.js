@@ -57,7 +57,7 @@ export async function recordStripeRegistration(env, session) {
     paymentId,
     session.livemode ? 'live' : 'test',
     'Paid',
-    '',
+    meta.rate === 'Benefactor' && meta.per_class ? `Benefactor: $${meta.per_class} a class` : '',
   ]);
   return { recorded: true };
 }
