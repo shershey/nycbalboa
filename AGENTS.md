@@ -44,7 +44,7 @@ Known duplication: the Instagram/Discord/Facebook links appear in both `Layout.a
 - **Mobile-first** — most visitors arrive on phones at or before a dance. Check every visual change at phone width (~390px) as well as desktop.
 - Keep the homepage fast and simple — it's the address on flyers and Instagram.
 - **Aesthetic:** Balboa is a vintage 1930s–40s swing dance. Warm, classic, readable — not trendy or neon. Details in `docs/design-brief.md`.
-- Secrets (API keys, tokens) go in a gitignored `.env`, or **GitHub Secrets** for CI. Never commit them.
+- Secrets (API keys, tokens) go in **GitHub Secrets** for scheduled jobs and CI, **Cloudflare Worker secrets** for anything the live site uses (e.g. Stripe), and a gitignored `.env` / `.dev.vars` locally. Never commit them.
 - **Never hardcode event data into the repo** — events come from the Google Calendar.
 
 ## Before you call a change done
