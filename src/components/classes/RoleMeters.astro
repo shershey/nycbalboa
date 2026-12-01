@@ -25,6 +25,13 @@ const meters = ROLES.map((role) => {
 </div>
 
 <style>
+  /* Layout.astro's box-sizing reset is scoped to the layout, so repeat it here. */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   .meters {
     display: flex;
     flex-wrap: wrap;
