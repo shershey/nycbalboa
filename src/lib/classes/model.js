@@ -80,10 +80,11 @@ export function pairOrderer(random = Math.random) {
   };
 }
 
-// Whole-dollar benefactor amount per class, or null if it's missing or out of range.
+// Whole-dollar benefactor amount per class, or null if it's missing or out of
+// range. max: null means no maximum.
 export function parseBenefactorAmount(value, { min, max }) {
   const amount = Number(String(value ?? '').trim().replace(/^\$/, ''));
-  return Number.isInteger(amount) && amount >= min && amount <= max ? amount : null;
+  return Number.isInteger(amount) && amount >= min && (max === null || amount <= max) ? amount : null;
 }
 
 export const money = (amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
@@ -136,9 +137,10 @@ export function parseSettings(rows) {
       },
     },
     // Benefactors pick their own amount per class within these ranges.
+    // A blank maximum means no maximum (null).
     benefactorRange: {
-      advance: { min: rate('benefactor_min_advance', 21), max: rate('benefactor_max_advance', 50) },
-      door: { min: rate('benefactor_min_door', 21), max: rate('benefactor_max_door', 50) },
+      advance: { min: rate('benefactor_min_advance', 21), max: rate('benefactor_max_advance', null) },
+      door: { min: rate('benefactor_min_door', 21), max: rate('benefactor_max_door', null) },
     },
     defaultCap: rate('default_cap', 12),
     classStart: parseTime(byKey.class_start, { hour: 19, minute: 0 }),
@@ -215,11 +217,12 @@ export function buildClasses([settingsRows, monthRows, weekRows, teacherRows, re
       const pricing = advanceEndsAt && now >= advanceEndsAt ? 'door' : 'advance';
       const weeklyRates = settings.rates[pricing];
       const range = settings.benefactorRange[pricing];
+      const max = range.max === null ? null : Math.max(range.min, range.max);
       const benefactor = {
         min: range.min,
-        max: Math.max(range.min, range.max),
+        max,
         // The Benefactor rate is where the amount box starts, kept inside the range.
-        default: Math.min(Math.max(weeklyRates.Benefactor, range.min), Math.max(range.min, range.max)),
+        default: Math.min(Math.max(weeklyRates.Benefactor, range.min), max ?? Infinity),
       };
       const totals = Object.fromEntries(
         RATES.map((rate) => [rate, (rate === 'Benefactor' ? benefactor.default : weeklyRates[rate]) * weeks.length])
