@@ -58,7 +58,29 @@ export const longDay = (date) => formatDate(date, { weekday: 'long', month: 'lon
 export const clockTime = (date) =>
   formatDate(date, { hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(' ', '').toLowerCase();
 
-export const money = (amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+// Neither role gets top billing: each teaching pair is shown in a random order,
+// chosen fresh per page load and kept the same everywhere that pair appears.
+// Call once per request; the returned function orders one week's teachers.
+export function pairOrderer(random = Math.random) {
+  const orders = new Map(); // "Jen|Shawn" → ['Shawn', 'Jen']
+  return (teachers) => {
+    if (teachers.length < 2) return teachers;
+    const names = teachers.map((t) => t.name);
+    const key = [...names].sort().join('|');
+    if (!orders.has(key)) {
+      const shuffled = [...names];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      orders.set(key, shuffled);
+    }
+    const order = orders.get(key);
+    return [...teachers].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  };
+}
+
+export const money =(amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
 // "7–8pm", or "11am–12:30pm" when the halves of the day differ.
 export function timeRange(start, end) {
