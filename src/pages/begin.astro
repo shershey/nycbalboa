@@ -1,11 +1,19 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/begin.md';
+import { Content as ClassesContent } from '../content/begin-classes.md';
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 ---
 <Layout title="Begin Your Journey — NYC Balboa">
-  <div class="begin-page">
-    <Content />
-  </div>
+  {CLASSES_PUBLIC ? (
+    <div class="begin-page begin-page--classes"><ClassesContent /></div>
+  ) : (
+    <>
+      {/* Static page, so the classes preview is switched in the browser (see Layout.astro). */}
+      <div class="begin-page" data-classes-hide><Content /></div>
+      <div class="begin-page begin-page--classes" data-classes-show hidden><ClassesContent /></div>
+    </>
+  )}
 </Layout>
 
 <style>
@@ -55,6 +63,26 @@ import { Content } from '../content/begin.md';
 
   .begin-page :global(.path-card:nth-child(even)) {
     border-top-color: var(--brass);
+  }
+
+  .begin-page--classes :global(.step-heading) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: clamp(2.5rem, 6vw, 3.5rem) 0 1.25rem;
+  }
+
+  .begin-page--classes :global(.step-heading:first-of-type) {
+    margin-top: 0;
+  }
+
+  .begin-page--classes :global(.step-number) {
+    color: var(--brass);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .begin-page--classes :global(.path-card) {
+    min-height: 0;
   }
 
   .begin-page :global(.path-number) {

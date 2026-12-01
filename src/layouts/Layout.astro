@@ -472,9 +472,13 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
           var preview = new URLSearchParams(location.search).get('preview');
           if (preview === 'classes') document.cookie = 'nycb_preview=classes; path=/; max-age=2592000; samesite=lax';
           if (preview === 'off') document.cookie = 'nycb_preview=; path=/; max-age=0';
-          if (/(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie)) {
-            document.querySelectorAll('[data-classes-pill]').forEach(function (el) { el.hidden = false; });
+          if (!/(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie)) return;
+          function apply() {
+            document.querySelectorAll('[data-classes-pill], [data-classes-show]').forEach(function (el) { el.hidden = false; });
+            document.querySelectorAll('[data-classes-hide]').forEach(function (el) { el.hidden = true; });
           }
+          apply(); // the header button, right away
+          document.addEventListener('DOMContentLoaded', apply); // page content below the header
         })();
       </script>
     )}

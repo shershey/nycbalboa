@@ -3,6 +3,7 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
+import { Content as ClassesCallout } from '../content/homepage-classes-callout.md';
 import { CALENDAR_TIME_ZONE, getUpcomingEvents } from '../lib/google-calendar.js';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
@@ -94,9 +95,18 @@ const eventTime = (event) => {
     </div>
     <div class="home-main">
       {featuredClass && <HomeClassCard month={featuredClass} />}
-      <div class="copy">
-        <Content />
-      </div>
+      {showClasses ? (
+        // Classes preview: the classes callout replaces homepage.md's first paragraph
+        // (its "New to Balboa?" line). At launch, move the callout into homepage.md.
+        <div class="copy copy--classes">
+          <ClassesCallout />
+          <div class="copy__rest"><Content /></div>
+        </div>
+      ) : (
+        <div class="copy">
+          <Content />
+        </div>
+      )}
     </div>
   </div>
   <section class="upcoming" aria-labelledby="upcoming-heading">
@@ -177,6 +187,10 @@ const eventTime = (event) => {
 
   .home-main {
     min-width: 0;
+  }
+
+  .copy--classes .copy__rest :global(p:first-child) {
+    display: none;
   }
 
   .home-title {
