@@ -1,4 +1,6 @@
 ---
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+
 const { title } = Astro.props;
 const currentPath = Astro.url.pathname;
 const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.startsWith(href);
@@ -130,6 +132,46 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
       nav a:hover::after,
       nav a[aria-current="page"]::after {
         transform: scaleX(1);
+      }
+
+      nav {
+        margin-left: auto;
+      }
+
+      .classes-pill {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 0.45rem;
+        margin-left: -1rem;
+        padding: 0.55rem 1rem;
+        color: var(--paper-light);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.075em;
+        text-decoration: none;
+        text-transform: uppercase;
+        white-space: nowrap;
+        background: var(--burgundy);
+        border-radius: 999px;
+        transition: background 0.15s ease;
+      }
+
+      .classes-pill:hover,
+      .classes-pill[aria-current="page"] {
+        color: var(--paper-light);
+        background: var(--burgundy-dark);
+      }
+
+      .classes-pill[hidden] {
+        display: none;
+      }
+
+      .classes-pill__dot {
+        width: 0.45rem;
+        height: 0.45rem;
+        background: var(--brass);
+        border-radius: 50%;
       }
 
       .nav-toggle {
@@ -329,10 +371,23 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
 
         .header-inner {
           min-height: auto;
+          justify-content: flex-start;
+          gap: 0.75rem;
         }
 
         header a.site-name {
+          margin-right: auto;
           font-size: 1.45rem;
+        }
+
+        .classes-pill {
+          order: 2;
+          margin-left: 0;
+          padding: 0.5rem 0.85rem;
+        }
+
+        .nav-toggle {
+          order: 3;
         }
 
         .nav-toggle {
@@ -406,8 +461,23 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
           <a href="/calendar" aria-current={isActive('/calendar') ? 'page' : undefined}>Calendar</a>
           <a href="/resources" aria-current={isActive('/resources') ? 'page' : undefined}>Resources</a>
         </nav>
+        <a href="/classes" class="classes-pill" data-classes-pill hidden={!CLASSES_PUBLIC} aria-current={isActive('/classes') ? 'page' : undefined}><span class="classes-pill__dot" aria-hidden="true"></span>Classes</a>
       </div>
     </header>
+    {!CLASSES_PUBLIC && (
+      <script is:inline>
+        // Preview of the beginner classes: ?preview=classes shows the Classes button
+        // (and remembers it), ?preview=off hides it again.
+        (function () {
+          var preview = new URLSearchParams(location.search).get('preview');
+          if (preview === 'classes') document.cookie = 'nycb_preview=classes; path=/; max-age=2592000; samesite=lax';
+          if (preview === 'off') document.cookie = 'nycb_preview=; path=/; max-age=0';
+          if (/(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie)) {
+            document.querySelectorAll('[data-classes-pill]').forEach(function (el) { el.hidden = false; });
+          }
+        })();
+      </script>
+    )}
     <script>
       const navToggle = document.getElementById('nav-toggle');
       const primaryNav = document.getElementById('primary-nav');

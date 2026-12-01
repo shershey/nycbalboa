@@ -1,6 +1,6 @@
 ## Private Lessons
 
-<article class="instructor-card">
+<article class="instructor-card" id="bobby-white">
   <img class="instructor-card__portrait" src="/images/bobby-white.jpg" alt="Bobby White in a pinstripe suit with a white flower boutonniere" />
   <div class="instructor-card__details">
     <h3><a href="https://www.youshouldbedancing.nyc/bobby-white">Bobby White</a></h3>
@@ -11,7 +11,7 @@
   </div>
 </article>
 
-<article class="instructor-card">
+<article class="instructor-card" id="jennifer-barnett">
   <img class="instructor-card__portrait" src="/images/jennifer-barnett.jpg" alt="Jennifer Barnett smiling at a dance event" />
   <div class="instructor-card__details">
     <h3><a href="https://rockininrhythm.com/">Jennifer Barnett</a></h3>
@@ -21,7 +21,7 @@
   </div>
 </article>
 
-<article class="instructor-card">
+<article class="instructor-card" id="natasha-shevchenko">
   <img class="instructor-card__portrait" src="/images/natasha-shevchenko.png" alt="Portrait of Natasha Shevchenko" />
   <div class="instructor-card__details">
     <h3><a href="https://www.instagram.com/natashasrhythm">Natasha Shevchenko</a></h3>
@@ -31,7 +31,7 @@
   </div>
 </article>
 
-<article class="instructor-card">
+<article class="instructor-card" id="sara-sofia-rentas">
   <img class="instructor-card__portrait" src="/images/sara-sofia.jpg" alt="Sara Sofia Rentas dancing Balboa with a partner" />
   <div class="instructor-card__details">
     <h3><a href="https://www.youshouldbedancing.nyc/sara-rentas">Sara Sofia Rentas</a></h3>
@@ -41,7 +41,7 @@
   </div>
 </article>
 
-<article class="instructor-card">
+<article class="instructor-card" id="shawn-hershey">
   <img class="instructor-card__portrait" src="/images/shawn-hershey.jpg" alt="Portrait of Shawn Hershey" />
   <div class="instructor-card__details">
     <h3><a href="https://shawnhershey.com/">Shawn Hershey</a></h3>

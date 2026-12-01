@@ -1,0 +1,629 @@
+---
+// Beginner classes: the open series, week-by-week teachers, registration, and
+// the months coming up. Schedule, prices and counts come from the classes sheet;
+// the words below the price table live in src/content/classes.md.
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import RoleMeters from '../components/classes/RoleMeters.astro';
+import { Content } from '../content/classes.md';
+import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
+import { clockTime, longDay, loadClasses, money, shortDay, timeRange } from '../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../lib/classes/preview.js';
+import { stripeConfigured } from '../lib/stripe.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const env = getEnv(Astro.locals);
+let classes = null;
+let loadError = null;
+try {
+  classes = await loadClasses(env);
+} catch (error) {
+  loadError = error;
+  console.error('classes page: could not read the sheet', error);
+}
+
+const params = Astro.url.searchParams;
+const month = classes?.openMonths.find((m) => m.key === params.get('month')) ?? classes?.featured ?? null;
+const firstWeek = month?.weeks[0];
+const fullRoles = month ? ROLES.filter((role) => month.spotsLeft[role] <= 0) : [];
+const defaultRole = month ? ROLES.find((role) => month.spotsLeft[role] > 0) : null;
+const isPast = (week) => Date.now() >= week.endsAt.getTime();
+const roleNoun = { Lead: 'lead', Follow: 'follow' };
+const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
+
+const problems = {
+  choose: 'Please choose a role and a price.',
+  closed: 'Registration for that month has closed. Here’s the next series.',
+  'full-lead': 'Sorry, the last lead spot just filled.',
+  'full-follow': 'Sorry, the last follow spot just filled.',
+  canceled: 'Checkout canceled. You haven’t been charged.',
+  payment: 'We couldn’t start checkout. Please try again in a minute.',
+  'stripe-not-set-up': 'Online payment isn’t set up yet (no Stripe key on this site).',
+  unavailable: 'The class schedule is temporarily unavailable. Please try again in a minute.',
+  'waitlist-form': 'Please enter your name and email to join the waitlist.',
+};
+const problem = problems[params.get('problem') ?? ''];
+const waitlisted = params.get('waitlisted');
+const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
+---
+<Layout title="Beginner Classes | NYC Balboa">
+  <header class="classes-head">
+    <p class="eyebrow">Beginner Balboa{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
+    <h1>Learn Balboa</h1>
+    <p class="lede">A new beginner series starts the first Wednesday of every month and runs every Wednesday that month. Months alternate between Pure Bal and Bal Swing. No partner or experience needed.</p>
+  </header>
+
+  {!month && (
+    <div class="notice">
+      <p><strong>{loadError ? 'The class schedule is temporarily unavailable.' : 'The next series will be announced soon.'}</strong> Follow <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> for news, or come to <a href="/weekly-practice">Wednesday Practice</a>.</p>
+      {loadError && isPreview && <p class="notice__detail">Preview detail: {loadError.message}</p>}
+    </div>
+  )}
+
+  {month && (
+    <section class="series" id="register" aria-labelledby="series-title">
+      <div class="series__info">
+        <span class:list={['status-chip', { door: month.pricing === 'door' }]}>
+          {month.pricing === 'door' ? 'Door prices now' : 'Registration open'}
+        </span>
+        <h2 id="series-title">{month.name}: Beginner {month.className}</h2>
+        <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {month.weeks.length} weeks · {month.started ? 'started' : 'starts'} {longDay(month.firstClass)}</p>
+        <p class="facts">{classes.settings.venue} · <a href="/weekly-practice">How to find it</a></p>
+        <RoleMeters month={month} />
+        <ol class="weeks">
+          {month.weeks.map((week, index) => (
+            <li class:list={{ past: isPast(week) }}>
+              <span class="weeks__date"><small>Week {index + 1}</small>{shortDay(week.startsAt)}</span>
+              <span>
+                {week.teachers.length === 0 && <span class="tbd">Teachers TBD</span>}
+                {week.teachers.map((teacher, i) => (
+                  <>
+                    {i > 0 && ' & '}
+                    {teacher.href ? <a href={teacher.href}>{teacher.name}</a> : teacher.name}
+                  </>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="register">
+        <h3>Register for {month.name}</h3>
+
+        {problem && <p class="message message--problem" role="alert">{problem}</p>}
+        {waitlisted && <p class="message message--ok" role="status">You’re on the {month.name} waitlist as a {waitlisted}. We’ll email you if a spot opens.</p>}
+
+        {fullRoles.length > 0 && !waitlisted && (
+          <form class="waitlist" method="post" action="/api/classes/waitlist">
+            <p><strong>{fullRoles.map((role) => rolePlural[role]).join(' and ')} {fullRoles.length > 1 ? 'are' : 'is'} full for {month.name}.</strong> Join the waitlist and we’ll email you if a spot opens{defaultRole ? `, or sign up as a ${roleNoun[defaultRole]}` : ''}.</p>
+            <input type="hidden" name="month" value={month.key} />
+            {fullRoles.length === 1 ? (
+              <input type="hidden" name="role" value={fullRoles[0]} />
+            ) : (
+              <label class="field">Role
+                <select name="role" id="waitlist-role">{fullRoles.map((role) => <option value={role}>{role}</option>)}</select>
+              </label>
+            )}
+            <label class="field">Name<input id="waitlist-name" name="name" required autocomplete="name" /></label>
+            <label class="field">Email<input id="waitlist-email" name="email" type="email" required autocomplete="email" /></label>
+            <button class="button button--secondary" type="submit">Join the waitlist</button>
+          </form>
+        )}
+
+        {defaultRole && (
+          <form method="post" action="/api/classes/checkout" data-register-form>
+            <input type="hidden" name="month" value={month.key} />
+            <fieldset>
+              <legend>I’d like to dance</legend>
+              <div class="choices choices--two">
+                {ROLES.map((role) => (
+                  <label class="choice">
+                    <input type="radio" name="role" id={'role-' + role} value={role} checked={role === defaultRole} disabled={month.spotsLeft[role] === 0} />
+                    <span>{role}<em>{month.spotsLeft[role] === 0 ? 'Full' : month.spotsLeft[role] + ' left'}</em></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Price</legend>
+              <div class="choices">
+                {RATES.map((rate) => (
+                  <label class="choice">
+                    <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} data-total={month.totals[rate]} />
+                    <span>{rate}<em>{money(month.weeklyRates[rate])}/wk · {money(month.totals[rate])}</em></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div class="total">
+              <span>Total <small>({month.weeks.length} weeks, {month.pricing === 'door' ? 'door price' : 'in advance'})</small></span>
+              <strong data-total-display>{money(month.totals.Regular)}</strong>
+            </div>
+            <button class="button" type="submit">Continue to payment</button>
+            <p class="fine">
+              Secure checkout by Stripe. No account needed: pay with a card, Apple Pay or Google Pay.
+              {month.pricing === 'advance' && ` Advance prices end at ${clockTime(month.advanceEndsAt)} on ${shortDay(month.advanceEndsAt)}.`}
+              {month.pricing === 'door' && ` Registration stays open until ${clockTime(month.registrationClosesAt)} on ${shortDay(month.registrationClosesAt)}.`}
+              {!stripeConfigured(env) && ' (Preview: Stripe isn’t connected yet.)'}
+            </p>
+          </form>
+        )}
+      </div>
+    </section>
+  )}
+
+  {classes && classes.openMonths.length > 0 && (
+    <section aria-labelledby="coming-up">
+      <h2 id="coming-up">Coming up</h2>
+      <div class="strip">
+        {classes.openMonths.map((m) => (
+          <a class="month" href={'/classes?month=' + m.key + '#register'} aria-current={m.key === month?.key ? 'true' : undefined}>
+            <span class="month__name">{m.name}</span>
+            <span class="month__class">Beginner {m.className}</span>
+            <span class="month__meta">From {shortDay(m.firstClass)} · {m.weeks.length} weeks</span>
+            <span class="month__meta">Leads {Math.min(m.registered.Lead, m.caps.Lead)}/{m.caps.Lead} · Follows {Math.min(m.registered.Follow, m.caps.Follow)}/{m.caps.Follow}</span>
+          </a>
+        ))}
+      </div>
+      <p>Took Pure Bal? Bal Swing is next month. Lots of dancers take each series more than once, and it gets more fun every time.</p>
+    </section>
+  )}
+
+  {classes && (
+    <section aria-labelledby="prices">
+      <h2 id="prices">Prices</h2>
+      <p>You pay for the whole month. Most months have 4 Wednesdays, and some have 5.</p>
+      <div class="table-wrap">
+        <table class="prices">
+          <thead><tr><th scope="col">Per week</th><th scope="col">In advance</th><th scope="col">At the door</th></tr></thead>
+          <tbody>
+            {RATES.map((rate) => (
+              <tr><th scope="row">{rate}</th><td>{money(classes.settings.rates.advance[rate])}</td><td>{money(classes.settings.rates.door[rate])}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="fine">Advance prices end {classes.settings.advanceCutoffHours === 1 ? 'an hour' : `${classes.settings.advanceCutoffHours} hours`} before the first class. You can join until week {classes.settings.lastRegistrationWeek} starts, at the full month price. Benefactor tickets help keep student prices low.</p>
+    </section>
+  )}
+
+  <div class="classes-copy">
+    <Content />
+  </div>
+</Layout>
+
+<script>
+  const form = document.querySelector('[data-register-form]');
+  form?.addEventListener('change', () => {
+    const rate = form.querySelector('input[name="rate"]:checked');
+    const total = form.querySelector('[data-total-display]');
+    if (rate instanceof HTMLInputElement && total) total.textContent = `$${rate.dataset.total}`;
+  });
+</script>
+
+<style>
+  .eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .classes-head h1 {
+    margin-bottom: 1rem;
+  }
+
+  .notice {
+    margin-top: 2rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .notice p {
+    margin: 0;
+  }
+
+  .notice__detail {
+    margin-top: 0.6rem !important;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .series {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    margin-top: 2.5rem;
+    scroll-margin-top: 6rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .series > * {
+    min-width: 0;
+    padding: 1.5rem clamp(1.1rem, 3.5vw, 2rem);
+  }
+
+  .series__info {
+    border-right: 1px solid var(--border);
+  }
+
+  .series h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: clamp(1.65rem, 4.5vw, 2.2rem);
+  }
+
+  .series h2::before {
+    display: none;
+  }
+
+  .status-chip {
+    display: inline-block;
+    margin-bottom: 0.6rem;
+    padding: 0.1rem 0.6rem;
+    color: #3e4a42;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(100, 116, 105, 0.14);
+    border-radius: 999px;
+  }
+
+  .status-chip.door {
+    color: #7a5a1f;
+    background: rgba(189, 145, 69, 0.2);
+  }
+
+  .facts {
+    margin: 0.35rem 0 0;
+    color: #4d4540;
+    font-size: 1rem;
+  }
+
+  .weeks {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .weeks li {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    font-size: 0.95rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .weeks li.past {
+    opacity: 0.55;
+  }
+
+  .weeks__date {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .weeks__date small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tbd {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .register h3 {
+    margin-bottom: 1rem;
+    font-size: 1.4rem;
+  }
+
+  .message {
+    margin: 0 0 1rem;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.92rem;
+    border-radius: 0.3rem;
+  }
+
+  .message--problem {
+    color: var(--burgundy-dark);
+    background: rgba(131, 43, 66, 0.07);
+    border: 1px solid rgba(131, 43, 66, 0.25);
+  }
+
+  .message--ok {
+    color: #2f4a37;
+    background: rgba(100, 116, 105, 0.12);
+    border: 1px solid rgba(100, 116, 105, 0.35);
+  }
+
+  .waitlist {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    font-size: 0.92rem;
+    background: rgba(131, 43, 66, 0.05);
+    border: 1px solid rgba(131, 43, 66, 0.2);
+    border-radius: 0.3rem;
+  }
+
+  .waitlist p {
+    margin: 0;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .field input,
+  .field select {
+    padding: 0.55rem 0.65rem;
+    font: inherit;
+    font-weight: 400;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0 0 1.1rem;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 0.45rem;
+    padding: 0;
+    color: var(--sage);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .choices {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .choices--two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .choice {
+    position: relative;
+  }
+
+  .choice input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .choice span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0.8rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .choice em {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .choice input:checked + span {
+    background: rgba(131, 43, 66, 0.04);
+    border-color: var(--burgundy);
+    box-shadow: inset 0 0 0 1px var(--burgundy);
+  }
+
+  .choice input:focus-visible + span {
+    outline: 3px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .choice input:disabled,
+  .choice input:disabled + span {
+    cursor: not-allowed;
+  }
+
+  .choice input:disabled + span {
+    opacity: 0.55;
+  }
+
+  .total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding-top: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    border-top: 1px solid var(--border);
+  }
+
+  .total small {
+    color: var(--muted);
+  }
+
+  .total strong {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 2rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0.85rem 1.4rem;
+    color: var(--paper-light);
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--burgundy);
+    border: 0;
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .button:hover {
+    background: var(--burgundy-dark);
+  }
+
+  .button--secondary {
+    color: var(--burgundy);
+    background: transparent;
+    border: 1px solid var(--burgundy);
+  }
+
+  .button--secondary:hover {
+    color: var(--paper-light);
+  }
+
+  .fine {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .month {
+    display: grid;
+    gap: 0.15rem;
+    padding: 1rem 1.1rem;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .month:hover {
+    color: var(--ink);
+    border-color: var(--brass);
+  }
+
+  .month[aria-current='true'] {
+    border-color: var(--burgundy);
+    box-shadow: inset 0 0 0 1px var(--burgundy);
+  }
+
+  .month__name {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+  }
+
+  .month__class {
+    color: var(--burgundy);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .month__meta {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-wrap {
+    margin-top: 1rem;
+    overflow-x: auto;
+  }
+
+  .prices {
+    width: 100%;
+    min-width: 22rem;
+    max-width: 40rem;
+    font-variant-numeric: tabular-nums;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-collapse: collapse;
+  }
+
+  .prices th,
+  .prices td {
+    padding: 0.6rem 0.9rem;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .prices th:first-child {
+    text-align: left;
+  }
+
+  .prices thead th {
+    color: var(--sage);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .prices tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .classes-copy :global(details) {
+    max-width: 46rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .classes-copy :global(summary) {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 760px) {
+    .series {
+      grid-template-columns: 1fr;
+    }
+
+    .series__info {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+</style>

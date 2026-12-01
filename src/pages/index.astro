@@ -4,13 +4,28 @@ export const prerender = false;
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
 import { CALENDAR_TIME_ZONE, getUpcomingEvents } from '../lib/google-calendar.js';
+import HomeClassCard from '../components/classes/HomeClassCard.astro';
+import { loadClasses } from '../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
-const { events: upcomingEvents, error: calendarError } = await getUpcomingEvents({ days: 7 });
+const showClasses = classesEnabled(Astro);
+const [{ events: upcomingEvents, error: calendarError }, featuredClass] = await Promise.all([
+  getUpcomingEvents({ days: 7 }),
+  showClasses
+    ? loadClasses(getEnv(Astro.locals))
+        .then((classes) => classes.featured)
+        .catch((error) => {
+          console.error('homepage: could not load classes', error);
+          return null;
+        })
+    : null,
+]);
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
 // the homepage fast and avoid hammering Google on every hit.
-Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300');
+// Class previews are per-visitor (cookie), so never share-cache those.
+Astro.response.headers.set('Cache-Control', showClasses ? 'private, no-store' : 'public, max-age=0, s-maxage=300');
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: CALENDAR_TIME_ZONE,
@@ -77,8 +92,11 @@ const eventTime = (event) => {
         </a>
       </div>
     </div>
-    <div class="copy">
-      <Content />
+    <div class="home-main">
+      {featuredClass && <HomeClassCard month={featuredClass} />}
+      <div class="copy">
+        <Content />
+      </div>
     </div>
   </div>
   <section class="upcoming" aria-labelledby="upcoming-heading">
@@ -155,6 +173,10 @@ const eventTime = (event) => {
     grid-template-columns: minmax(15rem, 0.85fr) minmax(20rem, 1.15fr);
     gap: clamp(2rem, 7vw, 6rem);
     align-items: start;
+  }
+
+  .home-main {
+    min-width: 0;
   }
 
   .home-title {

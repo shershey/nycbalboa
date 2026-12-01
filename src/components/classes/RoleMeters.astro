@@ -1,0 +1,65 @@
+---
+// "Leads 9 of 12 / Follows 11 of 12" with a small bar for each role.
+import { ROLES } from '../../lib/classes/config.js';
+
+const { month } = Astro.props;
+const label = { Lead: 'Leads', Follow: 'Follows' };
+const meters = ROLES.map((role) => {
+  const cap = month.caps[role];
+  const count = Math.min(month.registered[role], cap);
+  const full = month.spotsLeft[role] === 0;
+  return {
+    full,
+    text: `${label[role]} ${full ? 'full' : `${count} of ${cap}`}`,
+    width: `width: ${cap ? Math.round((count / cap) * 100) : 0}%`,
+  };
+});
+---
+<div class="meters">
+  {meters.map((meter) => (
+    <div class:list={['meter', { full: meter.full }]}>
+      <span class="meter-label">{meter.text}</span>
+      <span class="meter-bar" aria-hidden="true"><span style={meter.width}></span></span>
+    </div>
+  ))}
+</div>
+
+<style>
+  .meters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.5rem;
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meter {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 9rem;
+  }
+
+  .meter-bar {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    background: rgba(189, 145, 69, 0.2);
+    border-radius: 3px;
+  }
+
+  .meter-bar span {
+    display: block;
+    height: 100%;
+    background: var(--brass);
+  }
+
+  .meter.full .meter-bar span {
+    background: var(--burgundy);
+  }
+
+  .meter.full .meter-label {
+    color: var(--burgundy);
+    font-weight: 700;
+  }
+</style>
