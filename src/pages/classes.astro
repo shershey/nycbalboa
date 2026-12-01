@@ -79,6 +79,9 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
         </span>
         <h2 id="series-title">{month.name}: Beginner {month.className}</h2>
         <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {month.weeks.length} weeks · {month.started ? 'started' : 'starts'} {longDay(month.firstClass)}</p>
+      </div>
+
+      <div class="series__details">
         <p class="facts">{classes.settings.venue} · <a href="/weekly-practice">How to find it</a></p>
         <RoleMeters month={month} />
       </div>
@@ -256,15 +259,17 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
     font-size: 0.85rem;
   }
 
-  /* Desktop: summary and schedule on the left, registration on the right.
-     Phones: summary, then registration, then the schedule (see the media query). */
+  /* Desktop: summary, details and schedule on the left, registration on the right.
+     Phones: title and dates, then registration, then location/counts and the
+     schedule (see the media query). */
   .series {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-areas:
       'summary register'
+      'details register'
       'weeks register';
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     margin-top: 2.5rem;
     scroll-margin-top: 6rem;
     background: var(--paper-light);
@@ -280,6 +285,16 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 
   .series__summary {
     grid-area: summary;
+    border-right: 1px solid var(--border);
+  }
+
+  .series > .series__summary {
+    padding-bottom: 0;
+  }
+
+  .series > .series__details {
+    grid-area: details;
+    padding-top: 0;
     border-right: 1px solid var(--border);
   }
 
@@ -666,11 +681,22 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
       grid-template-areas:
         'summary'
         'register'
+        'details'
         'weeks';
       grid-template-rows: auto;
     }
 
     .series__summary {
+      border-right: 0;
+    }
+
+    .series > .series__summary {
+      padding-bottom: 1.5rem;
+    }
+
+    .series > .series__details {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
       border-right: 0;
     }
 
