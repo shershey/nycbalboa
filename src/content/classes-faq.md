@@ -12,11 +12,11 @@ No. We rotate partners during class, and the series starts from the very first s
 
 ### Lead or follow?
 
-Pick whichever you’d like to learn. We cap each role so the class stays balanced. If your role is full, join the waitlist and we’ll email you if a spot opens.
+Pick whichever you’d like to learn. We recommend learning both at some point in your life as both leading and following are very fun and very different.
 
 ### What counts as a student?
 
-Anyone currently enrolled in school. We’ll trust you.
+Anyone currently enrolled in school. Bring an ID. If money would otherwise stop you from taking class, let us know as we'd ideally love to accommodate everyone.
 
 ### Can I join in week 2?
 
@@ -25,7 +25,3 @@ Yes, until the second class starts. The price is the same for the whole month.
 ### What should I wear?
 
 Comfortable clothes and shoes that slide a little on a wood floor. No special dance shoes needed.
-
-### What if I can’t make it?
-
-Refund and transfer policy to be decided.
