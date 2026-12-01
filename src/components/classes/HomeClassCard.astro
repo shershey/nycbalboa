@@ -21,6 +21,13 @@ const startLine = month.started
 </article>
 
 <style>
+  /* Layout.astro's box-sizing reset is scoped to the layout, so repeat it here. */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   .class-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

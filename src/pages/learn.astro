@@ -1,16 +1,35 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/learn.md';
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+
+// Until classes launch, the classes bits are switched in by the browser for
+// ?preview=classes visitors (see Layout.astro); everyone else sees today's page.
+const showAttrs = CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true };
+const hideAttrs = { 'data-classes-hide': true };
 ---
 <Layout title="Learn — NYC Balboa">
   <h1>Learn</h1>
-  <p>New to Balboa? Check out the <a href="/begin">Begin</a> page for tips on how to get started.</p>
+  {!CLASSES_PUBLIC && (
+    <p {...hideAttrs}>New to Balboa? Check out the <a href="/begin">Begin</a> page for tips on how to get started.</p>
+  )}
+  <p {...showAttrs}>New to Balboa? Join a <a href="/classes">beginner series</a>, or see the <a href="/begin">Begin</a> page for other ways to get started.</p>
+
+  <aside class="learn-series" {...showAttrs}>
+    <div>
+      <p class="learn-series__kicker">Beginner series · Wednesdays 7–8pm</p>
+      <h2 class="learn-series__title">Learn Balboa from the first step</h2>
+      <p>A new series starts the first Wednesday of every month at the New Yorker Hotel, right before Wednesday Practice. No partner or experience needed.</p>
+    </div>
+    <a class="learn-series__link" href="/classes">See dates and register <span aria-hidden="true">→</span></a>
+  </aside>
 
   <div class="learn-highlights">
     <div class="learn-highlights__links">
       <section>
         <h2>Weekly</h2>
         <ul>
+          <li {...showAttrs}><a href="/classes">NYC Balboa beginner series</a> — An hour every Wednesday for a month; a new series starts each month</li>
           <li><a href="https://www.youshouldbedancing.nyc/swing-dance-program">You Should Be Dancing</a> — Balboa classes and social dancing</li>
           <li><a href="/weekly-practice">Weekly Practice</a> — Weekly drop-in Balboa practice session</li>
         </ul>
@@ -42,6 +61,72 @@ import { Content } from '../content/learn.md';
 </Layout>
 
 <style is:global>
+  .learn-series {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem 2rem;
+    align-items: end;
+    margin: 1.75rem 0 0.5rem;
+    padding: 1.4rem clamp(1.1rem, 4vw, 1.75rem);
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--burgundy);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .learn-series[hidden] {
+    display: none;
+  }
+
+  .learn-series h2.learn-series__title {
+    margin: 0.3rem 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .learn-series h2.learn-series__title::before {
+    display: none;
+  }
+
+  .learn-series p {
+    margin-top: 0.4rem;
+  }
+
+  .learn-series .learn-series__kicker {
+    margin: 0;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .learn-series__link {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    padding: 0.8rem 1.3rem;
+    color: var(--paper-light);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    background: var(--burgundy);
+    border-radius: 0.3rem;
+  }
+
+  .learn-series__link:hover {
+    color: var(--paper-light);
+    background: var(--burgundy-dark);
+  }
+
+  @media (max-width: 620px) {
+    .learn-series {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .learn-highlights {
     margin: 1.5rem 0 2rem;
   }

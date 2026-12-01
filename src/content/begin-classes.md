@@ -11,13 +11,15 @@
 
 <h2 class="step-heading"><span class="step-number">01</span> Start here: pick one</h2>
 
+<p class="step-intro">Both are a great way to start from zero. The difference is the format: an hour a week for a month, or an intensive weekend.</p>
+
 <section class="path-grid" aria-label="Ways to start">
   <article class="path-card">
-    <p class="path-label">Every month</p>
+    <p class="path-label">One hour a week for a month</p>
     <h2>Join a beginner series with NYC Balboa</h2>
-    <p>A new series starts the first Wednesday of every month and runs every Wednesday that month, 7–8pm at the New Yorker Hotel. Months alternate between Pure Bal and Bal Swing.</p>
+    <p>Every Wednesday, 7–8pm, in the Wednesday Practice studio at the New Yorker Hotel. A new series starts the first Wednesday of every month, alternating between Pure Bal and Bal Swing.</p>
     <ul class="path-benefits">
-      <li>Learn the fundamentals step by step</li>
+      <li>Learn a little each week, with time to practice in between</li>
       <li>Pay by the month, with student prices</li>
       <li>Stay after class for practice</li>
     </ul>
@@ -25,9 +27,13 @@
   </article>
 
   <article class="path-card">
-    <p class="path-label">One afternoon</p>
-    <h2>Try a beginner crash course</h2>
-    <p>Perfect if you’ve never danced before or want to brush up on the basics. Crash courses are usually offered once a month at You Should Be Dancing Studios.</p>
+    <p class="path-label">One weekend</p>
+    <h2>Take a beginner crash course</h2>
+    <p>A weekend intensive at You Should Be Dancing Studios, usually 2 hours on Saturday and 2 hours on Sunday. Crash courses usually run about once a month.</p>
+    <ul class="path-benefits">
+      <li>Learn the fundamentals in one weekend</li>
+      <li>Great if weeknights are hard for you</li>
+    </ul>
     <a class="path-link" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the YSBD schedule <span aria-hidden="true">→</span></a>
   </article>
 </section>
@@ -43,10 +49,13 @@
   </article>
 
   <article class="path-card">
-    <p class="path-label">Tuesdays</p>
-    <h2>Drop in to a weekly beginner class</h2>
-    <p>During most of the year, You Should Be Dancing Studios offers drop-in beginner Balboa classes on Tuesday evenings.</p>
-    <a class="path-link" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the YSBD schedule <span aria-hidden="true">→</span></a>
+    <p class="path-label">Once you have the basics</p>
+    <h2>Take an intermediate or advanced workshop</h2>
+    <p>You Should Be Dancing Studios runs intermediate and advanced Balboa workshops. They’re on our Calendar and the YSBD schedule.</p>
+    <div class="path-actions">
+      <a class="path-link" href="/calendar">See the Calendar <span aria-hidden="true">→</span></a>
+      <a class="path-link path-link-secondary" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the YSBD schedule <span aria-hidden="true">→</span></a>
+    </div>
   </article>
 </section>
 
@@ -76,7 +85,7 @@
   <p class="next-step-kicker">Ready for more?</p>
   <div>
     <h2>Already know your basics?</h2>
-    <p>The You Should Be Dancing intermediate and advanced classes on Tuesday evenings are a great next step. Explore the Learn page for more options.</p>
+    <p>Intermediate and advanced workshops at You Should Be Dancing are a great next step, and they’re all on the Calendar. Explore the Learn page for private lessons and more.</p>
   </div>
   <a href="/learn">Explore classes <span aria-hidden="true">→</span></a>
 </aside>

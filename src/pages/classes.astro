@@ -208,6 +208,13 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 </script>
 
 <style>
+  /* Layout.astro's box-sizing reset is scoped to the layout, so repeat it here. */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   .eyebrow {
     margin: 0 0 0.6rem;
     color: var(--sage);
