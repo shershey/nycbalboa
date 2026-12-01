@@ -63,6 +63,7 @@ Monthly beginner series on Wednesdays, with Lead/Follow caps, Stripe payments an
 - **Benefactor is a sliding scale:** students pick a whole-dollar amount per class of at least Settings `benefactor_min_*` and at most `benefactor_max_*` (advance vs. door; a blank maximum means no maximum); the Benefactor rate is the starting value. The checkout endpoint re-checks the range.
 - **Counts** = Registrations rows with Status `Paid` whose Mode matches the Stripe key (`test` with `sk_test_…`, `live` with `sk_live_…`).
 - **Secrets** (Cloudflare Worker secrets in production; `.dev.vars` locally, see `.dev.vars.example`): `GOOGLE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. `CLASSES_SAMPLE_DATA=true` shows example data without credentials.
+- **Home screen app (ships with the classes launch):** icons in `public/icons/` ("Bal" design), `public/site.webmanifest` (`display: minimal-ui`), head tags and the footer "Add NYC Balboa to your home screen" link + steps dialog in `Layout.astro`, and a one-time hint for returning phone visitors on the homepage. Only the tab icon (`public/favicon.ico`) is public before launch.
 - Code: `src/lib/classes/` (schedule logic, sheet writes, preview flag), `src/lib/google-sheets.js`, `src/lib/stripe.js` — plain `fetch`, no extra dependencies.
 
 ## Ask a maintainer (Shawn or the repo owners) before touching

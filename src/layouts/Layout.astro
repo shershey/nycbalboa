@@ -9,6 +9,36 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/icons/favicon-32.png" sizes="32x32" />
+    {/* Home screen / app icon. Ships with the classes launch; until then only
+        ?preview=classes visitors get it (added by the script below). */}
+    {CLASSES_PUBLIC ? (
+      <>
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <meta name="theme-color" content="#fffdf8" />
+        <meta name="apple-mobile-web-app-title" content="NYC Balboa" />
+      </>
+    ) : (
+      <script is:inline>
+        (function () {
+          var param = new URLSearchParams(location.search).get('preview');
+          var on = param === 'classes' || (param !== 'off' && /(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie));
+          if (!on) return;
+          [
+            ['link', { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }],
+            ['link', { rel: 'manifest', href: '/site.webmanifest' }],
+            ['meta', { name: 'theme-color', content: '#fffdf8' }],
+            ['meta', { name: 'apple-mobile-web-app-title', content: 'NYC Balboa' }],
+          ].forEach(function (tag) {
+            var el = document.createElement(tag[0]);
+            Object.keys(tag[1]).forEach(function (k) { el.setAttribute(k, tag[1][k]); });
+            document.head.appendChild(el);
+          });
+        })();
+      </script>
+    )}
     <title>{title}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -334,6 +364,72 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         letter-spacing: 0.035em;
       }
 
+      .home-screen-link {
+        max-width: none;
+        margin: 0.9rem 0 0;
+      }
+
+      .home-screen-link button {
+        padding: 0.4rem;
+        color: #d9cfc1;
+        font: inherit;
+        letter-spacing: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--brass);
+        text-underline-offset: 3px;
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+
+      .home-screen-link button:hover {
+        color: #fff8ec;
+      }
+
+      .home-screen-link button[hidden],
+      :global(html[data-installed]) [data-install-open] {
+        display: none !important;
+      }
+
+      .install-dialog {
+        box-sizing: border-box;
+        width: min(26rem, calc(100% - 2rem));
+        padding: 1.5rem;
+        color: var(--ink);
+        background: var(--paper-light);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--burgundy);
+        border-radius: 0.4rem;
+        box-shadow: var(--shadow);
+      }
+
+      .install-dialog::backdrop {
+        background: rgba(33, 27, 26, 0.45);
+      }
+
+      .install-dialog h2 {
+        margin: 0 0 0.6rem;
+        color: var(--burgundy-dark);
+        font-family: 'Newsreader', Georgia, serif;
+        font-size: 1.4rem;
+        line-height: 1.2;
+      }
+
+      .install-dialog p {
+        margin: 0 0 1.1rem;
+      }
+
+      .install-dialog button {
+        padding: 0.6rem 1.2rem;
+        color: var(--paper-light);
+        font: inherit;
+        font-weight: 700;
+        background: var(--burgundy);
+        border: 0;
+        border-radius: 0.3rem;
+        cursor: pointer;
+      }
+
       .social-links {
         display: flex;
         justify-content: center;
@@ -521,6 +617,59 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         </a>
       </div>
       NYC Balboa &mdash; swing dancing in New York City
+      <p class="home-screen-link">
+        <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
+          Add NYC Balboa to your home screen
+        </button>
+      </p>
     </footer>
+
+    <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-title">
+      <h2 id="install-title">Add NYC Balboa to your home screen</h2>
+      <p data-install-steps>Open your browser’s menu and choose “Add to Home Screen.”</p>
+      <form method="dialog"><button type="submit">Got it</button></form>
+    </dialog>
+
+    <script>
+      // "Add to home screen": the real install prompt where the browser offers one
+      // (Chrome/Edge on Android and computers), otherwise steps for this device.
+      let installPrompt: any = null;
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+      });
+
+      const isInstalled =
+        matchMedia('(display-mode: standalone)').matches ||
+        matchMedia('(display-mode: minimal-ui)').matches ||
+        (navigator as any).standalone === true;
+      if (isInstalled) document.documentElement.dataset.installed = 'true';
+
+      function installSteps() {
+        const ua = navigator.userAgent;
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (isIOS && /CriOS/.test(ua)) return 'In Chrome, tap the Share button at the top right of the address bar, then tap “Add to Home Screen.”';
+        if (isIOS && /FxiOS|EdgiOS/.test(ua)) return 'Tap the Share button, then “Add to Home Screen.” If you don’t see it, open nycbalboa.com in Safari and try there.';
+        if (isIOS) return 'In Safari, tap the Share button (the square with an arrow), scroll down and tap “Add to Home Screen.”';
+        if (/Android/.test(ua)) return 'Tap your browser’s menu (⋮), then “Add to Home screen” or “Install app.”';
+        return 'Open nycbalboa.com on your phone and use this link there. On a computer, Chrome and Edge can also install it from the install icon in the address bar.';
+      }
+
+      document.addEventListener('click', async (event) => {
+        const opener = (event.target as Element | null)?.closest?.('[data-install-open]');
+        if (!opener) return;
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          return;
+        }
+        const dialog = document.getElementById('install-dialog') as HTMLDialogElement | null;
+        const steps = dialog?.querySelector('[data-install-steps]');
+        if (!dialog || !steps) return;
+        steps.textContent = installSteps();
+        dialog.showModal();
+      });
+    </script>
   </body>
 </html>
