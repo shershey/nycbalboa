@@ -52,8 +52,21 @@ const problems = {
   'stripe-not-set-up': 'Online payment isn’t set up yet (no Stripe key on this site).',
   unavailable: 'The class schedule is temporarily unavailable. Please try again in a minute.',
   'waitlist-form': 'Please enter your name and email to join the waitlist.',
+  'benefactor-amount': 'Please enter a whole-dollar benefactor amount within the range shown.',
 };
 const problem = problems[params.get('problem') ?? ''];
+
+// Benefactor is a sliding scale: show its range instead of one price.
+const benefactorRangeText = (range) => `${money(range.min)} to ${money(range.max)}`;
+const rateNote = (rate) =>
+  rate === 'Benefactor'
+    ? `${money(month.benefactor.min)}–${money(month.benefactor.max)}/class`
+    : `${money(month.weeklyRates[rate])}/class · ${money(month.totals[rate])}`;
+const tablePrice = (rate, pricing) => {
+  if (rate !== 'Benefactor') return money(classes.settings.rates[pricing][rate]);
+  const range = classes.settings.benefactorRange[pricing];
+  return `${money(range.min)}–${money(range.max)}`;
+};
 const waitlisted = params.get('waitlisted');
 const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 ---
@@ -149,10 +162,18 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
                 {RATES.map((rate) => (
                   <label class="choice">
                     <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} data-total={month.totals[rate]} />
-                    <span>{rate}<em>{money(month.weeklyRates[rate])}/class · {money(month.totals[rate])}</em></span>
+                    <span>{rate}<em>{rateNote(rate)}</em></span>
                   </label>
                 ))}
               </div>
+              <label class="field benefactor-amount" data-benefactor-field hidden>
+                Your amount per class
+                <span class="amount-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={month.benefactor.min} max={month.benefactor.max} value={month.benefactor.default} data-weeks={month.weeks.length} />
+                </span>
+                <small>Any whole-dollar amount from {benefactorRangeText(month.benefactor)}. Thank you for helping keep student prices low.</small>
+              </label>
             </fieldset>
             <div class="total">
               <span>Total <small>({month.weeks.length} classes, {month.pricing === 'door' ? 'door price' : 'in advance'})</small></span>
@@ -197,12 +218,12 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
           <thead><tr><th scope="col">Price per class</th><th scope="col">In advance</th><th scope="col">At the door</th></tr></thead>
           <tbody>
             {RATES.map((rate) => (
-              <tr><th scope="row">{rate}</th><td>{money(classes.settings.rates.advance[rate])}</td><td>{money(classes.settings.rates.door[rate])}</td></tr>
+              <tr><th scope="row">{rate}</th><td>{tablePrice(rate, 'advance')}</td><td>{tablePrice(rate, 'door')}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p class="fine">Advance prices end {classes.settings.advanceCutoffHours === 1 ? 'an hour' : `${classes.settings.advanceCutoffHours} hours`} before the first class. You can join until week {classes.settings.lastRegistrationWeek} starts, at the full month price. Benefactor tickets help keep student prices low.</p>
+      <p class="fine">Advance prices end {classes.settings.advanceCutoffHours === 1 ? 'an hour' : `${classes.settings.advanceCutoffHours} hours`} before the first class. You can join until week {classes.settings.lastRegistrationWeek} starts, at the full month price. Benefactors choose their own amount per class within the range, which helps keep student prices low.</p>
     </section>
   )}
 
@@ -213,11 +234,27 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 
 <script>
   const form = document.querySelector('[data-register-form]');
-  form?.addEventListener('change', () => {
+  const update = () => {
+    if (!form) return;
     const rate = form.querySelector('input[name="rate"]:checked');
     const total = form.querySelector('[data-total-display]');
-    if (rate instanceof HTMLInputElement && total) total.textContent = `$${rate.dataset.total}`;
-  });
+    const field = form.querySelector('[data-benefactor-field]');
+    const amount = form.querySelector('input[name="benefactor_amount"]');
+    if (!(rate instanceof HTMLInputElement) || !total) return;
+    const isBenefactor = rate.value === 'Benefactor';
+    if (field instanceof HTMLElement) field.hidden = !isBenefactor;
+    if (isBenefactor && amount instanceof HTMLInputElement) {
+      const perClass = Number(amount.value);
+      total.textContent = amount.checkValidity() && Number.isInteger(perClass) && amount.value !== ''
+        ? `$${perClass * Number(amount.dataset.weeks)}`
+        : '—';
+    } else {
+      total.textContent = `$${rate.dataset.total}`;
+    }
+  };
+  form?.addEventListener('change', update);
+  form?.addEventListener('input', update);
+  update();
 </script>
 
 <style>
@@ -446,6 +483,48 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
     background: #fff;
     border: 1px solid var(--border);
     border-radius: 0.3rem;
+  }
+
+  .benefactor-amount {
+    margin-top: 0.75rem;
+    padding: 0.8rem;
+    background: rgba(189, 145, 69, 0.1);
+    border: 1px solid rgba(189, 145, 69, 0.35);
+    border-radius: 0.3rem;
+  }
+
+  .benefactor-amount[hidden] {
+    display: none;
+  }
+
+  .benefactor-amount small {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 400;
+    line-height: 1.45;
+  }
+
+  .amount-input {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 9rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .amount-input input {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+  }
+
+  .amount-input input:invalid {
+    border-color: var(--burgundy);
   }
 
   fieldset {
