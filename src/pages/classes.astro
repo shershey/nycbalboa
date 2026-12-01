@@ -7,6 +7,8 @@ export const prerender = false;
 import Layout from '../layouts/Layout.astro';
 import RoleMeters from '../components/classes/RoleMeters.astro';
 import { Content } from '../content/classes.md';
+import { compiledContent as faqContent } from '../content/classes-faq.md';
+import { faqToDetails } from '../lib/classes/faq.js';
 import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
 import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
@@ -229,6 +231,7 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 
   <div class="classes-copy">
     <Content />
+    <Fragment set:html={faqToDetails(faqContent())} />
   </div>
 </Layout>
 

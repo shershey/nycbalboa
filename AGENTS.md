@@ -21,7 +21,7 @@ Community website for the NYC Balboa swing dance scene (nycbalboa.com). Maintain
 | Calendar | `/calendar` | `src/content/events.md` (intro text only) | `src/pages/calendar.astro` (Google Calendar embed) |
 | Resources | `/resources` | `src/content/resources.md` | `src/pages/resources.astro` |
 | Weekly Practice | `/weekly-practice` (also `/wednesday-practice`, `/thursday-practice`) | `src/content/weekly-practice.md` | three identical page files — keep them in sync or turn the extras into redirects |
-| Beginner classes (preview only) | `/classes`, `/classes/thanks` | `src/content/classes.md` (door, next steps, FAQ); schedule, teachers, prices and counts come from the classes Google Sheet | `src/pages/classes.astro` — see "Beginner classes" below |
+| Beginner classes (preview only) | `/classes`, `/classes/thanks` | `src/content/classes.md` (door, next steps) and `src/content/classes-faq.md` (questions: each `###` heading becomes a tap-to-open question); schedule, teachers, prices and counts come from the classes Google Sheet | `src/pages/classes.astro` — see "Beginner classes" below |
 | Top menu, footer, colors, fonts, site-wide styles | every page | — | `src/layouts/Layout.astro` |
 | Old URLs that redirect | `/offerings` → `/learn`, `/events` → `/calendar` | — | `astro.config.mjs` |
 
