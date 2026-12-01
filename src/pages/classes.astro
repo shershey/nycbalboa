@@ -149,13 +149,13 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
                 {RATES.map((rate) => (
                   <label class="choice">
                     <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} data-total={month.totals[rate]} />
-                    <span>{rate}<em>{money(month.weeklyRates[rate])}/wk · {money(month.totals[rate])}</em></span>
+                    <span>{rate}<em>{money(month.weeklyRates[rate])}/class · {money(month.totals[rate])}</em></span>
                   </label>
                 ))}
               </div>
             </fieldset>
             <div class="total">
-              <span>Total <small>({month.weeks.length} weeks, {month.pricing === 'door' ? 'door price' : 'in advance'})</small></span>
+              <span>Total <small>({month.weeks.length} classes, {month.pricing === 'door' ? 'door price' : 'in advance'})</small></span>
               <strong data-total-display>{money(month.totals.Regular)}</strong>
             </div>
             <button class="button" type="submit">Continue to payment</button>
@@ -191,10 +191,10 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
   {classes && (
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
-      <p>You pay for the whole month. Most months have 4 Wednesdays, and some have 5.</p>
+      <p>Prices are per class, and you pay for all the classes in the month at once. Most months have 4 Wednesdays and some have 5: for example, 4 classes at the Regular price is {money(classes.settings.rates.advance.Regular * 4)}.</p>
       <div class="table-wrap">
         <table class="prices">
-          <thead><tr><th scope="col">Per week</th><th scope="col">In advance</th><th scope="col">At the door</th></tr></thead>
+          <thead><tr><th scope="col">Price per class</th><th scope="col">In advance</th><th scope="col">At the door</th></tr></thead>
           <tbody>
             {RATES.map((rate) => (
               <tr><th scope="row">{rate}</th><td>{money(classes.settings.rates.advance[rate])}</td><td>{money(classes.settings.rates.door[rate])}</td></tr>
