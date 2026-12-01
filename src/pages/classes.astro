@@ -8,7 +8,7 @@ import Layout from '../layouts/Layout.astro';
 import RoleMeters from '../components/classes/RoleMeters.astro';
 import { Content } from '../content/classes.md';
 import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
-import { clockTime, longDay, loadClasses, money, shortDay, timeRange } from '../lib/classes/model.js';
+import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 import { stripeConfigured } from '../lib/stripe.js';
 
@@ -32,7 +32,13 @@ const month = classes?.openMonths.find((m) => m.key === params.get('month')) ?? 
 const firstWeek = month?.weeks[0];
 const fullRoles = month ? ROLES.filter((role) => month.spotsLeft[role] <= 0) : [];
 const defaultRole = month ? ROLES.find((role) => month.spotsLeft[role] > 0) : null;
-const isPast = (week) => Date.now() >= week.endsAt.getTime();
+const orderTeachers = pairOrderer();
+const weekRows = (month?.weeks ?? []).map((week, index) => ({
+  number: index + 1,
+  date: shortDay(week.startsAt),
+  past: Date.now() >= week.endsAt.getTime(),
+  teachers: orderTeachers(week.teachers),
+}));
 const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
 
@@ -67,7 +73,7 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 
   {month && (
     <section class="series" id="register" aria-labelledby="series-title">
-      <div class="series__info">
+      <div class="series__summary">
         <span class:list={['status-chip', { door: month.pricing === 'door' }]}>
           {month.pricing === 'door' ? 'Door prices now' : 'Registration open'}
         </span>
@@ -75,10 +81,14 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
         <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {month.weeks.length} weeks · {month.started ? 'started' : 'starts'} {longDay(month.firstClass)}</p>
         <p class="facts">{classes.settings.venue} · <a href="/weekly-practice">How to find it</a></p>
         <RoleMeters month={month} />
+      </div>
+
+      <div class="series__weeks">
+        <h3 class="weeks__title">Weekly schedule</h3>
         <ol class="weeks">
-          {month.weeks.map((week, index) => (
-            <li class:list={{ past: isPast(week) }}>
-              <span class="weeks__date"><small>Week {index + 1}</small>{shortDay(week.startsAt)}</span>
+          {weekRows.map((week) => (
+            <li class:list={{ past: week.past }}>
+              <span class="weeks__date"><small>Week {week.number}</small>{week.date}</span>
               <span>
                 {week.teachers.length === 0 && <span class="tbd">Teachers TBD</span>}
                 {week.teachers.map((teacher, i) => (
@@ -246,9 +256,15 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
     font-size: 0.85rem;
   }
 
+  /* Desktop: summary and schedule on the left, registration on the right.
+     Phones: summary, then registration, then the schedule (see the media query). */
   .series {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas:
+      'summary register'
+      'weeks register';
+    grid-template-rows: auto 1fr;
     margin-top: 2.5rem;
     scroll-margin-top: 6rem;
     background: var(--paper-light);
@@ -262,8 +278,29 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
     padding: 1.5rem clamp(1.1rem, 3.5vw, 2rem);
   }
 
-  .series__info {
+  .series__summary {
+    grid-area: summary;
     border-right: 1px solid var(--border);
+  }
+
+  .series > .series__weeks {
+    grid-area: weeks;
+    padding-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .register {
+    grid-area: register;
+  }
+
+  .series h3.weeks__title {
+    margin: 0 0 0.5rem;
+    color: var(--sage);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .series h2 {
@@ -302,7 +339,7 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
   }
 
   .weeks {
-    margin: 1.25rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--border);
@@ -626,11 +663,25 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
   @media (max-width: 760px) {
     .series {
       grid-template-columns: 1fr;
+      grid-template-areas:
+        'summary'
+        'register'
+        'weeks';
+      grid-template-rows: auto;
     }
 
-    .series__info {
+    .series__summary {
       border-right: 0;
-      border-bottom: 1px solid var(--border);
+    }
+
+    .register {
+      border-top: 1px solid var(--border);
+    }
+
+    .series > .series__weeks {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      border-right: 0;
     }
   }
 </style>
