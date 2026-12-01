@@ -648,9 +648,9 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
       function installSteps() {
         const ua = navigator.userAgent;
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-        if (isIOS && /CriOS/.test(ua)) return 'In Chrome, tap the Share button at the top right of the address bar, then tap “Add to Home Screen.”';
+        if (isIOS && /CriOS/.test(ua)) return 'In Chrome, tap the Share button (the square with an arrow) inside the address bar, at the top or bottom of your screen. Then tap “Add to Home Screen.” If you don’t see it, scroll the list or tap “More.”';
         if (isIOS && /FxiOS|EdgiOS/.test(ua)) return 'Tap the Share button, then “Add to Home Screen.” If you don’t see it, open nycbalboa.com in Safari and try there.';
-        if (isIOS) return 'In Safari, tap the Share button (the square with an arrow), scroll down and tap “Add to Home Screen.”';
+        if (isIOS) return 'In Safari, tap the Share button (the square with an arrow; on some iPhones it’s under the ••• button). Then scroll down and tap “Add to Home Screen.”';
         if (/Android/.test(ua)) return 'Tap your browser’s menu (⋮), then “Add to Home screen” or “Install app.”';
         return 'Open nycbalboa.com on your phone and use this link there. On a computer, Chrome and Edge can also install it from the install icon in the address bar.';
       }
