@@ -6,7 +6,8 @@ export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
 import { RATES, ROLES } from '../../lib/classes/config.js';
-import { doorAuthConfigured, getDoorPerson, signOutOfDoor } from '../../lib/classes/door-auth.js';
+import { authConfigured, signOut } from '../../lib/auth.js';
+import { getDoorAccess } from '../../lib/classes/door-auth.js';
 import { doorMonths, loadClasses, money, shortDay } from '../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
 import { DOOR_METHODS, doorRegistrations } from '../../lib/classes/registrations.js';
@@ -21,22 +22,24 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex');
 const env = getEnv(Astro.locals);
 const params = Astro.url.searchParams;
 if (params.has('signout')) {
-  signOutOfDoor(Astro.cookies);
+  signOut(Astro.cookies);
   return Astro.redirect('/classes/door', 303);
 }
 
-const configured = doorAuthConfigured(env);
+const configured = authConfigured(env);
 let person = null;
+let signedInEmail = null; // signed in with Google, whether or not they're on the door list
 let accessError = null;
 if (configured) {
   try {
-    person = await getDoorPerson(Astro.cookies, env);
+    ({ email: signedInEmail, person } = await getDoorAccess(Astro.cookies, env));
   } catch (error) {
     accessError = error;
     console.error('door page: could not check access', error);
   }
 }
 const signedIn = Boolean(person);
+const notOnList = Boolean(signedInEmail) && !person && !accessError;
 
 let months = [];
 let month = null;
@@ -84,7 +87,6 @@ const recentRows = recent.map((r) => ({ ...r, amountText: typeof r.amount === 'n
 
 const problems = {
   signin: 'Google sign-in didn’t finish. Please try again.',
-  'not-allowed': 'That Google account isn’t on the door list. Ask an organizer to add it to the “Door access” tab of the classes sheet.',
   name: 'Please enter the student’s name.',
   choose: 'Please choose a role, a price and how they paid.',
   amount: 'Please enter the amount they paid.',
@@ -100,15 +102,25 @@ const added = params.get('added');
     <h1>Door sign-ups</h1>
 
     {!configured && (
-      <p class="message message--problem">Google sign-in isn’t set up yet. Add the <code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code> and <code>DOOR_SESSION_SECRET</code> secrets to the site in Cloudflare.</p>
+      <p class="message message--problem">Google sign-in isn’t set up yet. Add the <code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code> and <code>SESSION_SECRET</code> secrets to the site in Cloudflare.</p>
     )}
 
     {configured && !signedIn && (
       <div class="card signin">
         {problem && <p class="message message--problem" role="alert">{problem}</p>}
         {accessError && <p class="message message--problem">Couldn’t check the door list. Try again in a minute.</p>}
-        <p>Sign in with a Google account that’s on the classes sheet’s “Door access” tab.</p>
-        <a class="button button--google" href="/api/classes/door-signin">Sign in with Google</a>
+        {notOnList ? (
+          <>
+            <p class="message message--problem" role="alert">{signedInEmail} isn’t on the door list. Ask an organizer to add it to the “Door access” tab of the classes sheet, or sign in with a different Google account.</p>
+            <a class="button button--google" href="/api/auth/google/signin?next=/classes/door">Use a different Google account</a>
+            <p class="fine"><a href="/classes/door?signout=1">Sign out</a></p>
+          </>
+        ) : (
+          <>
+            <p>Sign in with a Google account that’s on the classes sheet’s “Door access” tab.</p>
+            <a class="button button--google" href="/api/auth/google/signin?next=/classes/door">Sign in with Google</a>
+          </>
+        )}
         <p class="fine">This phone stays signed in for 30 days. <a href="/privacy">Privacy</a></p>
       </div>
     )}
