@@ -1,0 +1,608 @@
+---
+// The door desk for class night: find someone, check them in, or add a walk-in
+// (who is checked in as they're added). Organizers only.
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import AdminNav from '../../components/admin/AdminNav.astro';
+import { authConfigured } from '../../lib/auth.js';
+import { RATES, ROLES } from '../../lib/classes/config.js';
+import { getDoorAccess } from '../../lib/classes/door-auth.js';
+import { doorMonths, formatDate, loadClasses, money, shortDay } from '../../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
+import { DOOR_METHODS, monthRegistrations } from '../../lib/classes/registrations.js';
+import { stripeMode } from '../../lib/stripe.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+
+const env = getEnv(Astro.locals);
+let person = null;
+try {
+  if (authConfigured(env)) ({ person } = await getDoorAccess(Astro.cookies, env));
+} catch (error) {
+  console.error('desk: could not check access', error);
+}
+if (!person) return Astro.redirect('/admin', 303);
+
+const params = Astro.url.searchParams;
+const mode = stripeMode(env);
+let months = [];
+let month = null;
+let settings = null;
+let registrations = [];
+let loadError = null;
+try {
+  const classes = await loadClasses(env);
+  settings = classes.settings;
+  months = doorMonths(classes);
+  month = months.find((m) => m.key === params.get('month')) ?? months[0] ?? null;
+  if (month) registrations = await monthRegistrations(env, month.key, mode);
+} catch (error) {
+  loadError = error;
+  console.error('desk: could not read the sheet', error);
+}
+
+// Which class is this desk for? "Tonight" if there's one today in New York.
+const now = new Date();
+const today = formatDate(now, { year: 'numeric', month: 'numeric', day: 'numeric' });
+const nextClass = month?.weeks.find((week) => now < week.endsAt) ?? null;
+const classLabel = nextClass
+  ? formatDate(nextClass.startsAt, { year: 'numeric', month: 'numeric', day: 'numeric' }) === today
+    ? 'Tonight'
+    : 'Next class ' + shortDay(nextClass.startsAt)
+  : '';
+
+const paid = registrations
+  .filter((r) => r.status === 'Paid')
+  .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+const howPaid = (r) => {
+  const amount = typeof r.amount === 'number' ? money(r.amount) : String(r.amount ?? '');
+  if (r.method === 'Stripe') return 'Paid online · ' + amount;
+  return (r.method || 'Paid') + ' at the door · ' + amount;
+};
+const people = paid.map((r) => ({
+  ...r,
+  how: howPaid(r),
+  isStudent: r.rate === 'Student',
+  search: (r.name + ' ' + r.email).toLowerCase(),
+}));
+const checkedIn = paid.filter((r) => r.checkedIn);
+const countLine = ROLES.map((role) => {
+  const all = paid.filter((r) => r.role === role).length;
+  const here = checkedIn.filter((r) => r.role === role).length;
+  return (role === 'Lead' ? 'Leads ' : 'Follows ') + here + ' of ' + all;
+}).join(' · ');
+
+const rateRows = month
+  ? RATES.map((rate) => ({ rate, perClass: settings.rates.door[rate], total: settings.rates.door[rate] * month.weeks.length }))
+  : [];
+const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key === month?.key }));
+
+const problems = {
+  name: 'Please enter the student’s name.',
+  choose: 'Please choose a role, a price and how they paid.',
+  amount: 'Please enter the amount they paid.',
+  month: 'That month isn’t open for door sign-ups.',
+  unavailable: 'Couldn’t reach the sheet. Nothing was saved. Try again in a minute.',
+  changed: 'The sheet changed since this page loaded, so nothing was saved. Here’s the fresh list; try again.',
+};
+const problem = problems[params.get('problem') ?? ''];
+const added = params.get('added');
+const checked = params.get('checked');
+---
+<Layout title="Door desk | NYC Balboa">
+  <div class="desk">
+    <AdminNav current="desk" person={person} monthKey={month?.key} />
+    <h1>Door desk</h1>
+
+    {loadError && <p class="message message--problem">Couldn’t read the class sheet: {loadError.message}</p>}
+    {!loadError && !month && <p class="message">There’s no open month with classes still to come.</p>}
+
+    {month && (
+      <>
+        {monthTabs.length > 1 && (
+          <nav class="tabs" aria-label="Month">
+            {monthTabs.map((tab) => (
+              <a href={'/admin/desk?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
+            ))}
+          </nav>
+        )}
+
+        <section class="summary">
+          <h2>{month.name}: Beginner {month.className}</h2>
+          <p>{classLabel && <strong>{classLabel}. </strong>}Checked in for the series: {checkedIn.length} of {paid.length} · {countLine}</p>
+          {mode === 'test' && <p class="note">Test mode: showing test registrations.</p>}
+        </section>
+
+        {added && <p class="message message--ok" role="status">Added and checked in {added}.</p>}
+        {checked && <p class="message message--ok" role="status">Checked in {checked}.</p>}
+        {problem && <p class="message message--problem" role="alert">{problem}</p>}
+
+        <label class="search">
+          <span>Find someone</span>
+          <input id="desk-search" type="search" placeholder="Type a name or email" autocomplete="off" data-desk-search />
+        </label>
+
+        <ol class="people" data-desk-list>
+          {people.map((p) => (
+            <li class:list={['person', { 'person--in': p.checkedIn }]} data-search={p.search}>
+              <div class="person__info">
+                <span class="person__name">{p.name || '(no name)'}</span>
+                <span class="person__meta">
+                  {p.role}
+                  {p.isStudent ? <span class="tag tag--student">Student · check ID</span> : <span class="tag">{p.rate}</span>}
+                </span>
+                <span class="person__meta">{p.how}</span>
+              </div>
+              {p.checkedIn ? (
+                <span class="person__done">✓ Checked in<br /><small>{p.checkedIn}</small></span>
+              ) : (
+                <form method="post" action="/api/admin/checkin">
+                  <input type="hidden" name="month" value={month.key} />
+                  <input type="hidden" name="row" value={p.rowNumber} />
+                  <input type="hidden" name="ts" value={String(p.timestampSerial ?? '')} />
+                  <input type="hidden" name="name" value={p.name} />
+                  <button class="button button--small" type="submit">Check in</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p class="empty" data-desk-empty hidden>Not on the list. Add them as a walk-in below.</p>
+        {people.length === 0 && <p class="empty">No one has registered yet.</p>}
+
+        <details class="walkin" id="walkin" data-walkin open={people.length === 0 || undefined}>
+          <summary>+ Add a walk-in</summary>
+          <form method="post" action="/api/admin/door" data-door-form>
+            <input type="hidden" name="month" value={month.key} />
+            <input type="hidden" name="checkin" value="1" />
+            <label class="field">Name
+              <input id="door-name" name="name" required autocomplete="off" autocapitalize="words" />
+            </label>
+            <label class="field"><span>Email <small>(optional)</small></span>
+              <input id="door-email" name="email" type="email" autocomplete="off" />
+            </label>
+            <fieldset>
+              <legend>Role</legend>
+              <div class="choices choices--two">
+                {ROLES.map((role, i) => (
+                  <label class="choice"><input type="radio" name="role" id={'door-role-' + role} value={role} checked={i === 0} /><span>{role}</span></label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Price</legend>
+              <div class="choices">
+                {rateRows.map((row) => (
+                  <label class="choice">
+                    <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-total={row.total} />
+                    <span>{row.rate}<em>{money(row.perClass)}/class · {money(row.total)}</em></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Paid with</legend>
+              <div class="choices choices--four">
+                {DOOR_METHODS.map((method) => (
+                  <label class="choice"><input type="radio" name="method" id={'door-method-' + method} value={method} checked={method === 'Cash'} /><span>{method}</span></label>
+                ))}
+              </div>
+            </fieldset>
+            <label class="field">Amount paid
+              <span class="amount-input"><span aria-hidden="true">$</span><input id="door-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required value={rateRows.find((r) => r.rate === 'Regular')?.total} /></span>
+              <small>The door price for the month. Change it for a discount or a benefactor’s amount. Card payers: have them scan the QR code instead.</small>
+            </label>
+            <label class="field"><span>Notes <small>(optional)</small></span>
+              <input id="door-notes" name="notes" autocomplete="off" />
+            </label>
+            <button class="button" type="submit">Add and check in</button>
+            <p class="fine">For Venmo, check the payment arrived before adding them.</p>
+          </form>
+        </details>
+      </>
+    )}
+  </div>
+</Layout>
+
+<script>
+  // Filter the list as you type; if nobody matches, offer the walk-in form with the name filled in.
+  const search = document.querySelector<HTMLInputElement>('[data-desk-search]');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-desk-list] > li')];
+  const empty = document.querySelector<HTMLElement>('[data-desk-empty]');
+  const walkin = document.querySelector<HTMLDetailsElement>('[data-walkin]');
+  const nameField = document.querySelector<HTMLInputElement>('#door-name');
+  search?.addEventListener('input', () => {
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    for (const item of items) {
+      const match = !query || (item.dataset.search || '').includes(query);
+      item.hidden = !match;
+      if (match) shown++;
+    }
+    if (empty) empty.hidden = !(query && shown === 0 && items.length > 0);
+    if (nameField && query && shown === 0 && !nameField.dataset.edited) {
+      nameField.value = search.value.trim().replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  });
+  nameField?.addEventListener('input', () => (nameField.dataset.edited = 'true'));
+  empty?.addEventListener('click', () => {
+    if (walkin) walkin.open = true;
+    nameField?.focus();
+  });
+
+  // Keep the amount in step with the chosen price until the organizer edits it.
+  const form = document.querySelector('[data-door-form]');
+  const amount = form?.querySelector<HTMLInputElement>('#door-amount');
+  let edited = false;
+  amount?.addEventListener('input', () => (edited = true));
+  form?.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.name !== 'rate' || edited || !amount) return;
+    amount.value = target.dataset.total ?? amount.value;
+  });
+</script>
+
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  .desk {
+    max-width: 40rem;
+  }
+
+  .desk h1 {
+    margin-bottom: 1rem;
+    font-size: clamp(2.2rem, 8vw, 3.2rem);
+  }
+
+  .desk h2 {
+    margin: 0 0 0.4rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.35rem;
+  }
+
+  .desk h2::before {
+    display: none;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .tabs a {
+    padding: 0.35rem 0.85rem;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .tabs a[aria-current='page'] {
+    color: var(--paper-light);
+    background: var(--burgundy);
+    border-color: var(--burgundy);
+  }
+
+  .summary {
+    padding: 1rem 1.2rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--burgundy);
+    border-radius: 0.4rem;
+  }
+
+  .summary p {
+    margin: 0;
+    color: #4d4540;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note {
+    margin-top: 0.35rem !important;
+    color: var(--muted) !important;
+    font-size: 0.85rem;
+  }
+
+  .message {
+    margin: 1rem 0 0;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    border-radius: 0.3rem;
+  }
+
+  .message--problem {
+    color: var(--burgundy-dark);
+    background: rgba(131, 43, 66, 0.07);
+    border: 1px solid rgba(131, 43, 66, 0.25);
+  }
+
+  .message--ok {
+    color: #2f4a37;
+    background: rgba(100, 116, 105, 0.12);
+    border: 1px solid rgba(100, 116, 105, 0.35);
+  }
+
+  .search {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sage);
+  }
+
+  .search input {
+    width: 100%;
+    padding: 0.8rem 0.9rem;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .search input:focus {
+    border-color: var(--burgundy);
+    outline: none;
+  }
+
+  .people {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .person {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    margin-bottom: 0.5rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .person[hidden] {
+    display: none;
+  }
+
+  .person--in {
+    background: rgba(100, 116, 105, 0.08);
+  }
+
+  .person__info {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .person__name {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .person__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .tag {
+    padding: 0 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .tag--student {
+    color: #7a5a1f;
+    background: rgba(189, 145, 69, 0.2);
+    border-color: rgba(189, 145, 69, 0.5);
+  }
+
+  .person__done {
+    flex: 0 0 auto;
+    color: #2f4a37;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-align: right;
+  }
+
+  .person__done small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .button {
+    width: 100%;
+    padding: 0.85rem 1.4rem;
+    color: var(--paper-light);
+    font: inherit;
+    font-weight: 700;
+    background: var(--burgundy);
+    border: 0;
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .button:hover {
+    background: var(--burgundy-dark);
+  }
+
+  .button--small {
+    width: auto;
+    padding: 0.6rem 1rem;
+    white-space: nowrap;
+  }
+
+  .empty {
+    margin: 0.75rem 0 0;
+    padding: 0.7rem 0.9rem;
+    color: var(--burgundy-dark);
+    background: rgba(131, 43, 66, 0.06);
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .empty[hidden] {
+    display: none;
+  }
+
+  .walkin {
+    margin-top: 1.25rem;
+    padding: 0.9rem 1.1rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .walkin summary {
+    color: var(--burgundy);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .walkin form {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 1rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .field small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 0.65rem 0.7rem;
+    font: inherit;
+    font-weight: 400;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+  }
+
+  .amount-input {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 10rem;
+    font-size: 1.1rem;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+    color: var(--sage);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .choices {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .choices--two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .choices--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .choice {
+    position: relative;
+  }
+
+  .choice input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .choice span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+  }
+
+  .choices--two .choice span,
+  .choices--four .choice span {
+    justify-content: center;
+  }
+
+  .choice em {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-style: normal;
+    white-space: nowrap;
+  }
+
+  .choice input:checked + span {
+    background: rgba(131, 43, 66, 0.04);
+    border-color: var(--burgundy);
+    box-shadow: inset 0 0 0 1px var(--burgundy);
+  }
+
+  .choice input:focus-visible + span {
+    outline: 3px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .fine {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

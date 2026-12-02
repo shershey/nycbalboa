@@ -1,0 +1,77 @@
+---
+// Menu bar shown at the top of every organizer page under /admin.
+import { CLASSES_SHEET_ID } from '../../lib/classes/config.js';
+
+const { current, person, monthKey } = Astro.props;
+const monthQuery = monthKey ? '?month=' + monthKey : '';
+const links = [
+  { key: 'desk', href: '/admin/desk' + monthQuery, label: 'Door desk' },
+  { key: 'roster', href: '/admin/roster' + monthQuery, label: 'Roster' },
+];
+const sheetUrl = `https://docs.google.com/spreadsheets/d/${CLASSES_SHEET_ID}/edit`;
+---
+<nav class="admin-nav" aria-label="Organizer pages">
+  <a class="admin-nav__home" href="/admin">Organizers</a>
+  <div class="admin-nav__links">
+    {links.map((link) => (
+      <a href={link.href} aria-current={current === link.key ? 'page' : undefined}>{link.label}</a>
+    ))}
+    <a href={sheetUrl} target="_blank" rel="noopener">Sheet ↗</a>
+  </div>
+  {person && (
+    <p class="admin-nav__who">{person.name} · <a href="/admin?signout=1">Sign out</a></p>
+  )}
+</nav>
+
+<style>
+  .admin-nav {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin: -1rem 0 1.5rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .admin-nav__home {
+    color: var(--sage);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .admin-nav__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .admin-nav__links a {
+    padding: 0.35rem 0.8rem;
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .admin-nav__links a[aria-current='page'] {
+    color: var(--paper-light);
+    background: var(--burgundy);
+    border-color: var(--burgundy);
+  }
+
+  .admin-nav__who {
+    max-width: none;
+    margin: 0 0 0 auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

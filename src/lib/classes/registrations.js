@@ -87,8 +87,8 @@ export async function addToWaitlist(env, { monthKey, role, name, email, mode }) 
 export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
 
 // A sign-up taken at the door (cash, Venmo, …), added by an organizer.
-export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy }) {
-  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:M', [
+export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false }) {
+  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:N', [
     timestamp(),
     monthCell(monthKey),
     role,
@@ -102,22 +102,50 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
     mode,
     'Paid',
     safeCell(`Added at the door by ${addedBy || 'an organizer'}.${notes ? ` ${notes}` : ''}`),
+    checkIn ? checkInStamp(addedBy) : '',
   ]);
+}
+
+// "12/2/2026 by Natasha": when someone first showed up to the series, and who
+// checked them in. (One mark per series, not per class.)
+function checkInStamp(by) {
+  const [date] = timestamp().split(' ');
+  return safeCell(`${date} by ${by || 'an organizer'}`);
+}
+
+// Marks one registration as checked in. The row number comes from the page, so
+// the row is re-read and must still be the same person (same month, timestamp
+// and name) before anything is written, in case the sheet was edited meanwhile.
+export async function checkInRegistration(env, { row, monthKey, timestampSerial, name, by }) {
+  if (!Number.isInteger(row) || row < 2) return { ok: false, reason: 'missing' };
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, [`Registrations!A${row}:N${row}`]);
+  const current = rows[0] || [];
+  const sameMonth = typeof current[1] === 'number' && monthKeyOf(current[1]) === monthKey;
+  const samePerson = current[0] === timestampSerial && String(current[7] ?? '').trim() === name;
+  if (!sameMonth || !samePerson) return { ok: false, reason: 'changed' };
+  if (current[11] !== 'Paid') return { ok: false, reason: 'not-paid' };
+  if (String(current[13] ?? '').trim()) return { ok: true, already: true };
+  await updateRange(env, CLASSES_SHEET_ID, `Registrations!N${row}`, [[checkInStamp(by)]]);
+  return { ok: true };
+}
+
+function monthKeyOf(serial) {
+  const { year, month } = serialToParts(serial);
+  return `${year}-${String(month).padStart(2, '0')}`;
 }
 
 // Every registration for a month (online and door), in sheet order, for the
 // current Stripe mode. Sheet columns: [timestamp, month, role, rate, paid,
 // method, amount, name, email, payment ID, mode, status, notes].
 export async function monthRegistrations(env, monthKey, mode) {
-  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:M']);
-  const inMonth = (serial) => {
-    if (typeof serial !== 'number') return false;
-    const { year, month } = serialToParts(serial);
-    return `${year}-${String(month).padStart(2, '0')}` === monthKey;
-  };
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:N']);
+  const inMonth = (serial) => typeof serial === 'number' && monthKeyOf(serial) === monthKey;
   return rows
-    .filter((row) => inMonth(row[1]) && String(row[10] ?? '').toLowerCase() === mode)
-    .map((row) => ({
+    .map((row, index) => ({ row, rowNumber: index + 2 }))
+    .filter(({ row }) => inMonth(row[1]) && String(row[10] ?? '').toLowerCase() === mode)
+    .map(({ row, rowNumber }) => ({
+      rowNumber,
+      timestampSerial: row[0],
       role: String(row[2] ?? ''),
       rate: String(row[3] ?? ''),
       paidAt: String(row[4] ?? ''), // Advance or Door
@@ -127,6 +155,7 @@ export async function monthRegistrations(env, monthKey, mode) {
       email: String(row[8] ?? '').trim(),
       status: String(row[11] ?? ''),
       notes: String(row[12] ?? ''),
+      checkedIn: String(row[13] ?? '').trim(),
     }));
 }
 
