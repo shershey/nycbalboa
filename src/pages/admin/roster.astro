@@ -4,6 +4,7 @@
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
+import AdminNav from '../../components/admin/AdminNav.astro';
 import { authConfigured } from '../../lib/auth.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
 import { loadClasses, money, shortDay } from '../../lib/classes/model.js';
@@ -68,7 +69,7 @@ const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key
 ---
 <Layout title="Class roster | NYC Balboa">
   <div class="roster">
-    <p class="eyebrow"><a href="/admin">Organizers</a></p>
+    <AdminNav current="roster" person={person} monthKey={month?.key} />
     <h1>Class roster</h1>
 
     {loadError && <p class="message">Couldn’t read the class sheet: {loadError.message}</p>}

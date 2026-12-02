@@ -4,6 +4,7 @@
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
+import AdminNav from '../../components/admin/AdminNav.astro';
 import { authConfigured, signOut } from '../../lib/auth.js';
 import { CLASSES_SHEET_ID } from '../../lib/classes/config.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
@@ -43,8 +44,8 @@ const problems = {
 const problem = problems[params.get('problem') ?? ''];
 
 const tools = [
+  { href: '/admin/desk', title: 'Door desk', text: 'Class night: find people, check them in, and add walk-ins who pay with cash or Venmo.' },
   { href: '/admin/roster', title: 'Class roster', text: 'Everyone registered for a month, leads and follows, with emails.' },
-  { href: '/admin/door', title: 'Door sign-ups', text: 'Add students who pay at the door with cash, Venmo or another way.' },
   {
     href: `https://docs.google.com/spreadsheets/d/${CLASSES_SHEET_ID}/edit`,
     title: 'Classes sheet',
@@ -73,6 +74,7 @@ const tools = [
       </div>
     )}
 
+    {person && <AdminNav current="home" person={person} />}
     {person && (
       <>
         <ul class="tools">

@@ -22,7 +22,7 @@ export async function POST(context) {
   } catch (error) {
     console.error('door sign-up: could not check access', error);
   }
-  if (!person) return seeOther('/admin/door');
+  if (!person) return seeOther('/admin');
 
   const form = await request.formData();
   const field = (name) => String(form.get(name) || '').trim();
@@ -32,7 +32,7 @@ export async function POST(context) {
   const method = field('method');
   const name = field('name');
   const amount = Number(field('amount').replace(/^\$/, ''));
-  const back = (query) => seeOther(`/admin/door?month=${encodeURIComponent(monthKey)}&${query}`);
+  const back = (query) => seeOther(`/admin/desk?month=${encodeURIComponent(monthKey)}&${query}#walkin`);
 
   if (!name) return back('problem=name');
   if (!ROLES.includes(role) || !RATES.includes(rate) || !DOOR_METHODS.includes(method)) return back('problem=choose');
@@ -51,11 +51,12 @@ export async function POST(context) {
       email: field('email'),
       notes: field('notes'),
       addedBy: person.name,
+      checkIn: field('checkin') === '1',
       mode: stripeMode(env),
     });
   } catch (error) {
     console.error('door sign-up: could not write to the sheet', error);
     return back('problem=unavailable');
   }
-  return back(`added=${encodeURIComponent(name)}`);
+  return seeOther(`/admin/desk?month=${encodeURIComponent(monthKey)}&added=${encodeURIComponent(name)}`);
 }
