@@ -104,3 +104,11 @@ export function safeCell(value, maxLength = 200) {
   const text = String(value ?? '').trim().slice(0, maxLength);
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
 }
+
+// Writes several ranges in one request: [{ range: 'Tab!A1', values: [[...]] }, ...]
+export async function batchUpdate(env, sheetId, data) {
+  return sheetsFetch(env, `${sheetId}/values:batchUpdate`, {
+    method: 'POST',
+    body: JSON.stringify({ valueInputOption: 'USER_ENTERED', data }),
+  });
+}

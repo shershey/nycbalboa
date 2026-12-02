@@ -1,6 +1,6 @@
 // Writes registrations and waitlist sign-ups to the classes sheet.
 
-import { appendRow, batchGet, safeCell, updateRange } from '../google-sheets.js';
+import { appendRow, batchGet, batchUpdate, safeCell, updateRange } from '../google-sheets.js';
 import { CLASSES_SHEET_ID, ROLES, RATES, TIME_ZONE } from './config.js';
 import { serialToParts } from './model.js';
 
@@ -87,8 +87,18 @@ export async function addToWaitlist(env, { monthKey, role, name, email, mode }) 
 export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
 
 // A sign-up taken at the door (cash, Venmo, …), added by an organizer.
-export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false }) {
-  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:N', [
+// Cash (and "Other") taken at the door has to reach whoever receives the money.
+// Venmo and card payments go straight to them, so they never need handing over.
+export const HAND_OVER_METHODS = ['Cash', 'Other'];
+
+export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
+  const today = timestamp().split(' ')[0];
+  const handedOver = !HAND_OVER_METHODS.includes(method)
+    ? `Not needed (${method})`
+    : receivesMoney
+      ? `${today}, received by ${addedBy}`
+      : '';
+  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:P', [
     timestamp(),
     monthCell(monthKey),
     role,
@@ -103,7 +113,61 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
     'Paid',
     safeCell(`Added at the door by ${addedBy || 'an organizer'}.${notes ? ` ${notes}` : ''}`),
     checkIn ? checkInStamp(addedBy) : '',
+    safeCell(addedBy || ''),
+    safeCell(handedOver),
   ]);
+}
+
+// Who collected a door payment: the "Collected by" column, or for rows added
+// before that column existed, the "Added at the door by …" note.
+function collectorOf(row) {
+  const collected = String(row[14] ?? '').trim();
+  if (collected) return collected;
+  return String(row[12] ?? '').match(/Added at the door by (.+?)\./)?.[1] ?? 'Unknown';
+}
+
+// Cash still to be handed over (grouped by who collected it), plus recent hand-overs.
+export async function cashLedger(env, mode) {
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:P']);
+  const entries = rows
+    .map((row, index) => ({ row, rowNumber: index + 2 }))
+    .filter(({ row }) =>
+      row[4] === 'Door' &&
+      row[11] === 'Paid' &&
+      String(row[10] ?? '').toLowerCase() === mode &&
+      HAND_OVER_METHODS.includes(String(row[5] ?? ''))
+    )
+    .map(({ row, rowNumber }) => ({
+      rowNumber,
+      timestampSerial: row[0],
+      monthKey: typeof row[1] === 'number' ? monthKeyOf(row[1]) : '',
+      name: String(row[7] ?? '').trim(),
+      method: String(row[5] ?? ''),
+      amount: typeof row[6] === 'number' ? row[6] : Number(row[6]) || 0,
+      collectedBy: collectorOf(row),
+      handedOver: String(row[15] ?? '').trim(),
+    }));
+  return {
+    outstanding: entries.filter((e) => !e.handedOver),
+    handedOver: entries.filter((e) => e.handedOver).reverse(),
+  };
+}
+
+// Marks cash as received. Each item names a row the page showed; the row must
+// still be the same person and not yet handed over, or it's skipped.
+export async function markHandedOver(env, { items, by }) {
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:P']);
+  const stamp = safeCell(`${timestamp().split(' ')[0]}, received by ${by}`);
+  const data = [];
+  for (const item of items) {
+    const row = rows[item.row - 2];
+    if (!row) continue;
+    const samePerson = row[0] === item.timestampSerial && String(row[7] ?? '').trim() === item.name;
+    const open = HAND_OVER_METHODS.includes(String(row[5] ?? '')) && !String(row[15] ?? '').trim();
+    if (samePerson && open) data.push({ range: `Registrations!P${item.row}`, values: [[stamp]] });
+  }
+  if (data.length > 0) await batchUpdate(env, CLASSES_SHEET_ID, data);
+  return { updated: data.length, skipped: items.length - data.length };
 }
 
 // "12/2/2026 by Natasha": when someone first showed up to the series, and who
