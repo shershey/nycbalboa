@@ -1,4 +1,4 @@
-// GET /api/auth/google/signin?next=/classes/door : sends someone to Google to sign in.
+// GET /api/auth/google/signin?next=/admin : sends someone to Google to sign in.
 
 import { authConfigured, googleSignInUrl, newState, safeNext, STATE_COOKIE } from '../../../../lib/auth.js';
 import { classesEnabled, getEnv } from '../../../../lib/classes/preview.js';

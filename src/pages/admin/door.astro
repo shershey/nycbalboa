@@ -23,7 +23,7 @@ const env = getEnv(Astro.locals);
 const params = Astro.url.searchParams;
 if (params.has('signout')) {
   signOut(Astro.cookies);
-  return Astro.redirect('/classes/door', 303);
+  return Astro.redirect('/admin/door', 303);
 }
 
 const configured = authConfigured(env);
@@ -87,6 +87,7 @@ const recentRows = recent.map((r) => ({ ...r, amountText: typeof r.amount === 'n
 
 const problems = {
   signin: 'Google sign-in didn’t finish. Please try again.',
+  'not-allowed': 'That Google account isn’t on the organizer list. Ask an organizer to add it to the “Door access” tab of the classes sheet, or sign in with a different account.',
   name: 'Please enter the student’s name.',
   choose: 'Please choose a role, a price and how they paid.',
   amount: 'Please enter the amount they paid.',
@@ -112,13 +113,13 @@ const added = params.get('added');
         {notOnList ? (
           <>
             <p class="message message--problem" role="alert">{signedInEmail} isn’t on the door list. Ask an organizer to add it to the “Door access” tab of the classes sheet, or sign in with a different Google account.</p>
-            <a class="button button--google" href="/api/auth/google/signin?next=/classes/door">Use a different Google account</a>
-            <p class="fine"><a href="/classes/door?signout=1">Sign out</a></p>
+            <a class="button button--google" href="/api/auth/google/signin?next=/admin/door">Use a different Google account</a>
+            <p class="fine"><a href="/admin/door?signout=1">Sign out</a></p>
           </>
         ) : (
           <>
             <p>Sign in with a Google account that’s on the classes sheet’s “Door access” tab.</p>
-            <a class="button button--google" href="/api/auth/google/signin?next=/classes/door">Sign in with Google</a>
+            <a class="button button--google" href="/api/auth/google/signin?next=/admin/door">Sign in with Google</a>
           </>
         )}
         <p class="fine">This phone stays signed in for 30 days. <a href="/privacy">Privacy</a></p>
@@ -135,7 +136,7 @@ const added = params.get('added');
             {monthTabs.length > 1 && (
               <nav class="tabs" aria-label="Month">
                 {monthTabs.map((tab) => (
-                  <a href={'/classes/door?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
+                  <a href={'/admin/door?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
                 ))}
               </nav>
             )}
@@ -150,7 +151,7 @@ const added = params.get('added');
               {added && <p class="message message--ok" role="status">Added {added}.</p>}
               {problem && <p class="message message--problem" role="alert">{problem}</p>}
 
-              <form method="post" action="/api/classes/door" data-door-form>
+              <form method="post" action="/api/admin/door" data-door-form>
                 <input type="hidden" name="month" value={month.key} />
                 <label class="field">Name
                   <input id="door-name" name="name" required autocomplete="off" autocapitalize="words" />
@@ -218,7 +219,7 @@ const added = params.get('added');
           </>
         )}
 
-        <p class="signout">Signed in as {person.name} ({person.email}) · <a href="/classes/door?signout=1">Sign out</a></p>
+        <p class="signout">Signed in as {person.name} ({person.email}) · <a href="/admin/door?signout=1">Sign out</a></p>
       </>
     )}
   </div>

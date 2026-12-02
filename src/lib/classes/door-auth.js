@@ -1,4 +1,4 @@
-// Who may use the organizer door page (/classes/door): anyone signed in (see
+// Who may use the organizer pages under /admin: anyone signed in (see
 // src/lib/auth.js) whose email is on the classes sheet's "Door access" tab.
 // The tab is re-checked on every request, so deleting a row removes access.
 
