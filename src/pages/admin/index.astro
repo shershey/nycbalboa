@@ -43,6 +43,7 @@ const problems = {
 const problem = problems[params.get('problem') ?? ''];
 
 const tools = [
+  { href: '/admin/roster', title: 'Class roster', text: 'Everyone registered for a month, leads and follows, with emails.' },
   { href: '/admin/door', title: 'Door sign-ups', text: 'Add students who pay at the door with cash, Venmo or another way.' },
   {
     href: `https://docs.google.com/spreadsheets/d/${CLASSES_SHEET_ID}/edit`,
