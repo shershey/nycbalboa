@@ -257,11 +257,82 @@ export function buildClasses([settingsRows, monthRows, weekRows, teacherRows, re
   return { settings, months, openMonths, featured: openMonths[0] ?? null, mode };
 }
 
-export async function loadClasses(env, { now = new Date() } = {}) {
+// ── sheet cache ─────────────────────────────────────────────────────────────
+// Google Sheets allows about 60 reads a minute for our service account, so busy
+// public pages (homepage, /classes) share one read per minute instead of reading
+// on every visit. Counts can lag by up to a minute; checkout and the organizer
+// pages always read fresh. Two layers: this server instance's memory, then
+// Cloudflare's cache (shared by instances in the same data center).
+const CACHE_SECONDS = 60;
+const STALE_IF_ERROR_SECONDS = 600; // if Google is unreachable, reuse a read up to 10 minutes old
+const EDGE_CACHE_KEY = 'https://nycbalboa.com/__internal/classes-sheet-cache';
+let memory = null; // { raw, at }
+let inflight = null;
+
+function edgeCache() {
+  return typeof caches !== 'undefined' && caches.default ? caches.default : null;
+}
+
+async function readSheetCached(env, readFresh) {
+  const now = Date.now();
+  if (memory && now - memory.at < CACHE_SECONDS * 1000) return memory.raw;
+
+  const edge = edgeCache();
+  if (edge) {
+    try {
+      const hit = await edge.match(EDGE_CACHE_KEY);
+      if (hit) {
+        const cached = await hit.json();
+        if (now - cached.at < CACHE_SECONDS * 1000) {
+          memory = cached;
+          return cached.raw;
+        }
+      }
+    } catch {
+      // Cache trouble just means a fresh read.
+    }
+  }
+
+  // One read at a time per instance, however many visitors arrive at once.
+  inflight ??= (async () => {
+    try {
+      const raw = await readFresh();
+      memory = { raw, at: Date.now() };
+      if (edge) {
+        const body = JSON.stringify(memory);
+        await edge
+          .put(EDGE_CACHE_KEY, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_SECONDS}` } }))
+          .catch(() => {});
+      }
+      return raw;
+    } catch (error) {
+      if (memory && Date.now() - memory.at < STALE_IF_ERROR_SECONDS * 1000) {
+        console.warn('classes sheet read failed; using a recent copy', error);
+        return memory.raw;
+      }
+      throw error;
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
+}
+
+// After the site itself writes to the sheet, don't keep serving the old copy here.
+export function forgetCachedSheet() {
+  memory = null;
+}
+
+// cached: true for busy public pages; leave it off where counts must be exact
+// (checkout, organizer pages).
+export async function loadClasses(env, { now = new Date(), cached = false } = {}) {
+  const readFresh = () => batchGet(env, CLASSES_SHEET_ID, SHEET_RANGES);
   const raw =
     env.CLASSES_SAMPLE_DATA === 'true'
       ? (await import('./sample-data.js')).sampleSheet(now)
-      : await batchGet(env, CLASSES_SHEET_ID, SHEET_RANGES);
+      : cached
+        ? await readSheetCached(env, readFresh)
+        : await readFresh();
   return buildClasses(raw, { now, mode: stripeMode(env) });
 }
 

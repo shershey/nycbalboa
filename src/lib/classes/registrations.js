@@ -2,7 +2,7 @@
 
 import { appendRow, batchGet, batchUpdate, safeCell, updateRange } from '../google-sheets.js';
 import { CLASSES_SHEET_ID, ROLES, RATES, TIME_ZONE } from './config.js';
-import { serialToParts } from './model.js';
+import { forgetCachedSheet, serialToParts } from './model.js';
 
 function timestamp(date = new Date()) {
   // "12/1/2026 10:00:00" in New York time; the sheet reads it as a date-time.
@@ -32,6 +32,7 @@ async function findPaymentRow(env, paymentId) {
 // Records a paid Stripe Checkout Session once. Called from both the webhook and
 // the thank-you page; the payment ID check keeps it from being added twice.
 export async function recordStripeRegistration(env, session) {
+  forgetCachedSheet();
   if (session.payment_status !== 'paid') return { recorded: false, reason: 'unpaid' };
 
   const meta = session.metadata || {};
@@ -65,6 +66,7 @@ export async function recordStripeRegistration(env, session) {
 
 // A full refund frees the spot: the counts only include rows marked Paid.
 export async function markRefunded(env, paymentId) {
+  forgetCachedSheet();
   const row = await findPaymentRow(env, String(paymentId));
   if (!row) return false;
   await updateRange(env, CLASSES_SHEET_ID, `Registrations!L${row}`, [['Refunded']]);
@@ -92,6 +94,7 @@ export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
 export const HAND_OVER_METHODS = ['Cash', 'Other'];
 
 export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
+  forgetCachedSheet();
   const today = timestamp().split(' ')[0];
   const handedOver = !HAND_OVER_METHODS.includes(method)
     ? `Not needed (${method})`

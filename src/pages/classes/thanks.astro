@@ -32,7 +32,7 @@ if (paid) {
     console.error('classes thanks: could not record the registration', error);
   }
   try {
-    const classes = await loadClasses(env);
+    const classes = await loadClasses(env, { cached: true });
     month = classes.months.find((m) => m.key === session.metadata?.month) ?? null;
     venue = classes.settings.venue;
   } catch (error) {

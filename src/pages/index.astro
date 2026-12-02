@@ -13,7 +13,7 @@ const showClasses = classesEnabled(Astro);
 const [{ events: upcomingEvents, error: calendarError }, featuredClass] = await Promise.all([
   getUpcomingEvents({ days: 7 }),
   showClasses
-    ? loadClasses(getEnv(Astro.locals))
+    ? loadClasses(getEnv(Astro.locals), { cached: true })
         .then((classes) => classes.featured)
         .catch((error) => {
           console.error('homepage: could not load classes', error);

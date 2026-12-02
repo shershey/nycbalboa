@@ -26,7 +26,7 @@ const env = getEnv(Astro.locals);
 let classes = null;
 let loadError = null;
 try {
-  classes = await loadClasses(env);
+  classes = await loadClasses(env, { cached: true });
 } catch (error) {
   loadError = error;
   console.error('classes page: could not read the sheet', error);
