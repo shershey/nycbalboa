@@ -87,7 +87,7 @@ export async function addToWaitlist(env, { monthKey, role, name, email, mode }) 
 export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
 
 // A sign-up taken at the door (cash, Venmo, …), added by an organizer.
-export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode }) {
+export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy }) {
   await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:M', [
     timestamp(),
     monthCell(monthKey),
@@ -101,7 +101,7 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
     '',
     mode,
     'Paid',
-    safeCell(notes ? `Added at the door. ${notes}` : 'Added at the door'),
+    safeCell(`Added at the door by ${addedBy || 'an organizer'}.${notes ? ` ${notes}` : ''}`),
   ]);
 }
 

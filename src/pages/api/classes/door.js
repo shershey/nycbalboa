@@ -2,7 +2,7 @@
 // Registrations tab so the Lead/Follow counts include it.
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
-import { isDoorSignedIn } from '../../../lib/classes/door-auth.js';
+import { getDoorPerson } from '../../../lib/classes/door-auth.js';
 import { doorMonths, loadClasses } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { addDoorRegistration, DOOR_METHODS } from '../../../lib/classes/registrations.js';
@@ -16,7 +16,13 @@ export async function POST(context) {
   const { request, locals, cookies } = context;
   if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
   const env = getEnv(locals);
-  if (!(await isDoorSignedIn(cookies, env))) return seeOther('/classes/door');
+  let person;
+  try {
+    person = await getDoorPerson(cookies, env);
+  } catch (error) {
+    console.error('door sign-up: could not check access', error);
+  }
+  if (!person) return seeOther('/classes/door');
 
   const form = await request.formData();
   const field = (name) => String(form.get(name) || '').trim();
@@ -44,6 +50,7 @@ export async function POST(context) {
       name,
       email: field('email'),
       notes: field('notes'),
+      addedBy: person.name,
       mode: stripeMode(env),
     });
   } catch (error) {

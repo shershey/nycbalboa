@@ -1,12 +1,12 @@
 ---
-// Organizer-only page for sign-ups taken at the door (cash, Venmo, …). Protected
-// by the CLASSES_DOOR_CODE secret; entries go to the Registrations tab so the
-// Lead/Follow counts on the site include them.
+// Organizer-only page for sign-ups taken at the door (cash, Venmo, …). Organizers
+// sign in with Google; only emails on the sheet's "Door access" tab get in.
+// Entries go to the Registrations tab so the site's Lead/Follow counts include them.
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
 import { RATES, ROLES } from '../../lib/classes/config.js';
-import { doorCodeConfigured, isDoorSignedIn, signOutOfDoor } from '../../lib/classes/door-auth.js';
+import { doorAuthConfigured, getDoorPerson, signOutOfDoor } from '../../lib/classes/door-auth.js';
 import { doorMonths, loadClasses, money, shortDay } from '../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
 import { DOOR_METHODS, doorRegistrations } from '../../lib/classes/registrations.js';
@@ -25,8 +25,18 @@ if (params.has('signout')) {
   return Astro.redirect('/classes/door', 303);
 }
 
-const configured = doorCodeConfigured(env);
-const signedIn = configured && (await isDoorSignedIn(Astro.cookies, env));
+const configured = doorAuthConfigured(env);
+let person = null;
+let accessError = null;
+if (configured) {
+  try {
+    person = await getDoorPerson(Astro.cookies, env);
+  } catch (error) {
+    accessError = error;
+    console.error('door page: could not check access', error);
+  }
+}
+const signedIn = Boolean(person);
 
 let months = [];
 let month = null;
@@ -73,7 +83,8 @@ const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key
 const recentRows = recent.map((r) => ({ ...r, amountText: typeof r.amount === 'number' ? money(r.amount) : String(r.amount ?? '') }));
 
 const problems = {
-  code: 'That door code didn’t match. Try again.',
+  signin: 'Google sign-in didn’t finish. Please try again.',
+  'not-allowed': 'That Google account isn’t on the door list. Ask an organizer to add it to the “Door access” tab of the classes sheet.',
   name: 'Please enter the student’s name.',
   choose: 'Please choose a role, a price and how they paid.',
   amount: 'Please enter the amount they paid.',
@@ -89,18 +100,17 @@ const added = params.get('added');
     <h1>Door sign-ups</h1>
 
     {!configured && (
-      <p class="message message--problem">The door code isn’t set up yet. Add a <code>CLASSES_DOOR_CODE</code> secret to the site in Cloudflare.</p>
+      <p class="message message--problem">Google sign-in isn’t set up yet. Add the <code>GOOGLE_OAUTH_CLIENT_ID</code>, <code>GOOGLE_OAUTH_CLIENT_SECRET</code> and <code>DOOR_SESSION_SECRET</code> secrets to the site in Cloudflare.</p>
     )}
 
     {configured && !signedIn && (
-      <form class="card signin" method="post" action="/api/classes/door-login">
+      <div class="card signin">
         {problem && <p class="message message--problem" role="alert">{problem}</p>}
-        <label class="field">Door code
-          <input id="door-code" name="code" type="password" autocomplete="current-password" required />
-        </label>
-        <button class="button" type="submit">Open the door list</button>
+        {accessError && <p class="message message--problem">Couldn’t check the door list. Try again in a minute.</p>}
+        <p>Sign in with a Google account that’s on the classes sheet’s “Door access” tab.</p>
+        <a class="button button--google" href="/api/classes/door-signin">Sign in with Google</a>
         <p class="fine">This phone stays signed in for 30 days.</p>
-      </form>
+      </div>
     )}
 
     {signedIn && (
@@ -196,7 +206,7 @@ const added = params.get('added');
           </>
         )}
 
-        <p class="signout"><a href="/classes/door?signout=1">Sign out on this phone</a></p>
+        <p class="signout">Signed in as {person.name} ({person.email}) · <a href="/classes/door?signout=1">Sign out</a></p>
       </>
     )}
   </div>
@@ -447,7 +457,18 @@ const added = params.get('added');
   }
 
   .button:hover {
+    color: var(--paper-light);
     background: var(--burgundy-dark);
+  }
+
+  .button--google {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .signin p {
+    margin: 0;
   }
 
   .fine {
