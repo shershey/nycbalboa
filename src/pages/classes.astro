@@ -13,6 +13,8 @@ import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
 import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 import { stripeConfigured } from '../lib/stripe.js';
+import { getSignedInEmail } from '../lib/auth.js';
+import { findDoorPerson } from '../lib/classes/door-auth.js';
 
 if (!classesEnabled(Astro)) {
   return new Response('Not found', { status: 404 });
@@ -71,6 +73,17 @@ const tablePrice = (rate, pricing) =>
   rate === 'Benefactor' ? shortRange(classes.settings.benefactorRange[pricing]) : money(classes.settings.rates[pricing][rate]);
 const waitlisted = params.get('waitlisted');
 const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
+
+// Shortcuts for signed-in organizers only. Only organizers have a sign-in
+// cookie, so everyone else skips the organizer-list check entirely.
+let organizer = null;
+try {
+  const signedInEmail = await getSignedInEmail(Astro.cookies, env);
+  if (signedInEmail) organizer = await findDoorPerson(env, signedInEmail);
+} catch (error) {
+  console.error('classes page: could not check organizer access', error);
+}
+const monthQuery = month ? '?month=' + month.key : '';
 ---
 <Layout title="Beginner Classes | NYC Balboa">
   <header class="classes-head">
@@ -84,6 +97,15 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
       <p><strong>{loadError ? 'The class schedule is temporarily unavailable.' : 'The next series will be announced soon.'}</strong> Follow <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> for news, or come to <a href="/weekly-practice">Wednesday Practice</a>.</p>
       {loadError && isPreview && <p class="notice__detail">Preview detail: {loadError.message}</p>}
     </div>
+  )}
+
+  {organizer && (
+    <nav class="organizer-bar" aria-label="Organizer tools">
+      <span>Organizer tools{month ? ' for ' + month.name : ''}:</span>
+      <a href={'/admin/roster' + monthQuery}>Roster</a>
+      <a href={'/admin/door' + monthQuery}>Door sign-ups</a>
+      <a href="/admin">All tools</a>
+    </nav>
   )}
 
   {month && (
@@ -279,6 +301,28 @@ const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 
   .classes-head h1 {
     margin-bottom: 1rem;
+  }
+
+  .organizer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    margin-top: 1.5rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    background: rgba(100, 116, 105, 0.12);
+    border: 1px dashed rgba(100, 116, 105, 0.5);
+    border-radius: 0.3rem;
+  }
+
+  .organizer-bar span {
+    color: var(--sage);
+    font-weight: 700;
+  }
+
+  .organizer-bar a {
+    font-weight: 600;
   }
 
   .notice {
