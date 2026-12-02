@@ -415,6 +415,32 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         line-height: 1.2;
       }
 
+      /* The steps are inserted by script, so these need :global to apply. */
+      .install-dialog :global(.ui-icon) {
+        display: inline-grid;
+        place-items: center;
+        width: 1.45em;
+        height: 1.45em;
+        margin: 0 0.1em;
+        color: var(--burgundy);
+        vertical-align: -0.3em;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 0.45em;
+      }
+
+      .install-dialog :global(.ui-icon svg) {
+        width: 0.95em;
+        height: 0.95em;
+      }
+
+      .install-dialog :global(.ui-icon--text) {
+        width: auto;
+        padding: 0 0.35em;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+
       .install-dialog p {
         margin: 0 0 1.1rem;
       }
@@ -645,13 +671,20 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         (navigator as any).standalone === true;
       if (isInstalled) document.documentElement.dataset.installed = 'true';
 
+      // Small drawings of the buttons people need to find (fixed strings, no user input).
+      const SHARE_ICON =
+        '<span class="ui-icon" role="img" aria-label="Share (a square with an up arrow)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></span>';
+      const MORE_ICON = '<span class="ui-icon ui-icon--text" aria-label="More (three dots)">•••</span>';
+      const MENU_ICON = '<span class="ui-icon ui-icon--text" aria-label="Menu (three dots)">⋮</span>';
+      const LINES_ICON = '<span class="ui-icon ui-icon--text" aria-label="Menu (three lines)">≡</span>';
+
       function installSteps() {
         const ua = navigator.userAgent;
         const isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-        if (isIOS && /CriOS/.test(ua)) return 'In Chrome, tap the Share button (the square with an arrow) inside the address bar, at the top or bottom of your screen. Then tap “Add to Home Screen.” If you don’t see it, scroll the list or tap “More.”';
-        if (isIOS && /FxiOS|EdgiOS/.test(ua)) return 'Tap the Share button, then “Add to Home Screen.” If you don’t see it, open nycbalboa.com in Safari and try there.';
-        if (isIOS) return 'In Safari, tap the Share button (the square with an arrow; on some iPhones it’s under the ••• button). Then scroll down and tap “Add to Home Screen.”';
-        if (/Android/.test(ua)) return 'Tap your browser’s menu (⋮), then “Add to Home screen” or “Install app.”';
+        if (isIOS && /CriOS/.test(ua)) return `In Chrome, tap the Share button ${SHARE_ICON} inside the address bar, at the top or bottom of your screen. Then tap “Add to Home Screen.” If you don’t see it, scroll the list or tap “More.”`;
+        if (isIOS && /FxiOS|EdgiOS/.test(ua)) return `Tap the Share button ${SHARE_ICON}, then “Add to Home Screen.” If you don’t see it, open nycbalboa.com in Safari and try there.`;
+        if (isIOS) return `In Safari, tap the Share button ${SHARE_ICON} (on some iPhones it’s under the ${MORE_ICON} button). Then scroll down and tap “Add to Home Screen.”`;
+        if (/Android/.test(ua)) return `Tap your browser’s menu (${MENU_ICON} at the top, or ${LINES_ICON} at the bottom in Samsung Internet), then “Add to Home screen” or “Install app.”`;
         return 'Open nycbalboa.com on your phone and use this link there. On a computer, Chrome and Edge can also install it from the install icon in the address bar.';
       }
 
@@ -667,7 +700,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         const dialog = document.getElementById('install-dialog') as HTMLDialogElement | null;
         const steps = dialog?.querySelector('[data-install-steps]');
         if (!dialog || !steps) return;
-        steps.textContent = installSteps();
+        steps.innerHTML = installSteps();
         dialog.showModal();
       });
     </script>

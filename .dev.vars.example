@@ -12,3 +12,9 @@ CLASSES_SAMPLE_DATA=true
 # Stripe: use the test-mode (sandbox) keys until launch.
 # STRIPE_SECRET_KEY=sk_test_...
 # STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Google sign-in for the organizer page /classes/door. Add
+# http://localhost:4321/api/classes/door-callback as a redirect URI on the OAuth client.
+# GOOGLE_OAUTH_CLIENT_ID=...apps.googleusercontent.com
+# GOOGLE_OAUTH_CLIENT_SECRET=...
+# DOOR_SESSION_SECRET=any-long-random-string

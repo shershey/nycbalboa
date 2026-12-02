@@ -94,12 +94,6 @@ const eventTime = (event) => {
       </div>
     </div>
     <div class="home-main">
-      {showClasses && (
-        <aside class="install-hint" data-install-hint hidden>
-          <p>Here often? <button type="button" class="install-hint__open" data-install-open>Add NYC Balboa to your home screen</button></p>
-          <button type="button" class="install-hint__close" data-install-hint-close aria-label="Dismiss">×</button>
-        </aside>
-      )}
       {featuredClass && <HomeClassCard month={featuredClass} />}
       {showClasses ? (
         // Classes preview: the classes callout replaces homepage.md's first paragraph
@@ -183,87 +177,7 @@ const eventTime = (event) => {
   </section>
 </Layout>
 
-<script>
-  // One quiet hint for returning phone visitors: shown from the second visit on,
-  // never again once dismissed, used, or the site is already on the home screen.
-  const hint = document.querySelector<HTMLElement>('[data-install-hint]');
-  if (hint) {
-    try {
-      if (!sessionStorage.getItem('nycb_visit_counted')) {
-        sessionStorage.setItem('nycb_visit_counted', '1');
-        localStorage.setItem('nycb_visits', String(Number(localStorage.getItem('nycb_visits') || 0) + 1));
-      }
-      const visits = Number(localStorage.getItem('nycb_visits') || 0);
-      const onPhone = matchMedia('(pointer: coarse)').matches && matchMedia('(max-width: 760px)').matches;
-      const installed =
-        document.documentElement.dataset.installed === 'true' ||
-        matchMedia('(display-mode: standalone)').matches ||
-        matchMedia('(display-mode: minimal-ui)').matches ||
-        (navigator as any).standalone === true;
-      const dismiss = () => localStorage.setItem('nycb_install_hint_dismissed', '1');
-      if (onPhone && visits >= 2 && !installed && !localStorage.getItem('nycb_install_hint_dismissed')) {
-        hint.hidden = false;
-      }
-      hint.querySelector('[data-install-hint-close]')?.addEventListener('click', () => {
-        hint.hidden = true;
-        dismiss();
-      });
-      hint.querySelector('[data-install-open]')?.addEventListener('click', dismiss);
-    } catch {
-      // Storage blocked (private mode): just don't show the hint.
-    }
-  }
-</script>
-
 <style>
-  .install-hint {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-    padding: 0.55rem 0.5rem 0.55rem 0.9rem;
-    font-size: 0.92rem;
-    background: rgba(189, 145, 69, 0.12);
-    border: 1px solid rgba(189, 145, 69, 0.4);
-    border-radius: 0.3rem;
-  }
-
-  .install-hint[hidden] {
-    display: none;
-  }
-
-  .install-hint p {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-  }
-
-  .install-hint__open {
-    padding: 0;
-    color: var(--burgundy);
-    font: inherit;
-    font-weight: 700;
-    text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .install-hint__close {
-    flex: 0 0 auto;
-    width: 2rem;
-    height: 2rem;
-    color: var(--muted);
-    font-size: 1.3rem;
-    line-height: 1;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
   .home-intro {
     display: grid;
     grid-template-columns: minmax(15rem, 0.85fr) minmax(20rem, 1.15fr);
