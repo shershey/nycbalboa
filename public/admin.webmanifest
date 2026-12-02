@@ -1,0 +1,16 @@
+{
+  "id": "/admin/desk",
+  "name": "NYC Balboa Desk",
+  "short_name": "Bal Desk",
+  "description": "NYC Balboa organizers: door desk, roster and cash.",
+  "start_url": "/admin/desk?preview=classes",
+  "scope": "/",
+  "display": "minimal-ui",
+  "background_color": "#f4efe5",
+  "theme_color": "#fffdf8",
+  "icons": [
+    { "src": "/icons/desk-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/desk-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/desk-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

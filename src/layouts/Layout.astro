@@ -1,7 +1,14 @@
 ---
 import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 
-const { title } = Astro.props;
+// app: which home screen app this page installs as. 'site' is NYC Balboa (opens
+// the homepage); 'desk' is the organizers' Bal Desk (opens the door desk).
+const { title, app = 'site' } = Astro.props;
+const APPS = {
+  site: { manifest: '/site.webmanifest', icon: '/icons/apple-touch-icon.png', title: 'NYC Balboa', label: 'NYC Balboa' },
+  desk: { manifest: '/admin.webmanifest', icon: '/icons/desk-apple-touch-icon.png', title: 'Bal Desk', label: 'the Bal Desk app' },
+};
+const homeApp = APPS[app] ?? APPS.site;
 const currentPath = Astro.url.pathname;
 const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.startsWith(href);
 ---
@@ -15,22 +22,22 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         ?preview=classes visitors get it (added by the script below). */}
     {CLASSES_PUBLIC ? (
       <>
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <link rel="manifest" href="/site.webmanifest" />
+        <link rel="apple-touch-icon" href={homeApp.icon} />
+        <link rel="manifest" href={homeApp.manifest} />
         <meta name="theme-color" content="#fffdf8" />
-        <meta name="apple-mobile-web-app-title" content="NYC Balboa" />
+        <meta name="apple-mobile-web-app-title" content={homeApp.title} />
       </>
     ) : (
-      <script is:inline>
+      <script is:inline define:vars={{ homeApp }}>
         (function () {
           var param = new URLSearchParams(location.search).get('preview');
           var on = param === 'classes' || (param !== 'off' && /(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie));
           if (!on) return;
           [
-            ['link', { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }],
-            ['link', { rel: 'manifest', href: '/site.webmanifest' }],
+            ['link', { rel: 'apple-touch-icon', href: homeApp.icon }],
+            ['link', { rel: 'manifest', href: homeApp.manifest }],
             ['meta', { name: 'theme-color', content: '#fffdf8' }],
-            ['meta', { name: 'apple-mobile-web-app-title', content: 'NYC Balboa' }],
+            ['meta', { name: 'apple-mobile-web-app-title', content: homeApp.title }],
           ].forEach(function (tag) {
             var el = document.createElement(tag[0]);
             Object.keys(tag[1]).forEach(function (k) { el.setAttribute(k, tag[1][k]); });
@@ -645,13 +652,13 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
       NYC Balboa &mdash; swing dancing in New York City
       <p class="home-screen-link">
         <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
-          Add NYC Balboa to your home screen
+          Add {homeApp.label} to your home screen
         </button>
       </p>
     </footer>
 
     <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-title">
-      <h2 id="install-title">Add NYC Balboa to your home screen</h2>
+      <h2 id="install-title">Add {homeApp.label} to your home screen</h2>
       <p data-install-steps>Open your browser’s menu and choose “Add to Home Screen.”</p>
       <form method="dialog"><button type="submit">Got it</button></form>
     </dialog>
