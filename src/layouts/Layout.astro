@@ -364,6 +364,20 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         letter-spacing: 0.035em;
       }
 
+      .footer-links {
+        max-width: none;
+        margin: 0.6rem 0 0;
+      }
+
+      .footer-links a {
+        color: #d9cfc1;
+        text-decoration-color: var(--brass);
+      }
+
+      .footer-links a:hover {
+        color: #fff8ec;
+      }
+
       .home-screen-link {
         max-width: none;
         margin: 0.9rem 0 0;
@@ -643,6 +657,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         </a>
       </div>
       NYC Balboa &mdash; swing dancing in New York City
+      <p class="footer-links"><a href="/privacy">Privacy</a></p>
       <p class="home-screen-link">
         <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
           Add NYC Balboa to your home screen
