@@ -105,9 +105,10 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
   ]);
 }
 
-// Door sign-ups already entered for a month, newest first, so organizers can
-// spot a double entry. Rows are [timestamp, month, role, rate, paid, method, amount, name].
-export async function doorRegistrations(env, monthKey, mode) {
+// Every registration for a month (online and door), in sheet order, for the
+// current Stripe mode. Sheet columns: [timestamp, month, role, rate, paid,
+// method, amount, name, email, payment ID, mode, status, notes].
+export async function monthRegistrations(env, monthKey, mode) {
   const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:M']);
   const inMonth = (serial) => {
     if (typeof serial !== 'number') return false;
@@ -115,7 +116,23 @@ export async function doorRegistrations(env, monthKey, mode) {
     return `${year}-${String(month).padStart(2, '0')}` === monthKey;
   };
   return rows
-    .filter((row) => inMonth(row[1]) && row[4] === 'Door' && row[11] === 'Paid' && String(row[10]).toLowerCase() === mode)
-    .map((row) => ({ role: row[2], rate: row[3], method: row[5], amount: row[6], name: row[7] }))
-    .reverse();
+    .filter((row) => inMonth(row[1]) && String(row[10] ?? '').toLowerCase() === mode)
+    .map((row) => ({
+      role: String(row[2] ?? ''),
+      rate: String(row[3] ?? ''),
+      paidAt: String(row[4] ?? ''), // Advance or Door
+      method: String(row[5] ?? ''),
+      amount: row[6],
+      name: String(row[7] ?? '').trim(),
+      email: String(row[8] ?? '').trim(),
+      status: String(row[11] ?? ''),
+      notes: String(row[12] ?? ''),
+    }));
+}
+
+// Door sign-ups already entered for a month, newest first, so organizers can
+// spot a double entry.
+export async function doorRegistrations(env, monthKey, mode) {
+  const all = await monthRegistrations(env, monthKey, mode);
+  return all.filter((r) => r.paidAt === 'Door' && r.status === 'Paid').reverse();
 }

@@ -1,0 +1,312 @@
+---
+// Organizer-only class roster: everyone registered for a month (online and at
+// the door), split into leads and follows, with a copy-all-emails button.
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import { authConfigured } from '../../lib/auth.js';
+import { getDoorAccess } from '../../lib/classes/door-auth.js';
+import { loadClasses, money, shortDay } from '../../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
+import { monthRegistrations } from '../../lib/classes/registrations.js';
+import { stripeMode } from '../../lib/stripe.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+
+const env = getEnv(Astro.locals);
+let person = null;
+try {
+  if (authConfigured(env)) ({ person } = await getDoorAccess(Astro.cookies, env));
+} catch (error) {
+  console.error('roster: could not check access', error);
+}
+if (!person) return Astro.redirect('/admin', 303);
+
+const mode = stripeMode(env);
+let months = [];
+let month = null;
+let registrations = [];
+let loadError = null;
+try {
+  const classes = await loadClasses(env);
+  months = classes.months.filter((m) => m.weeks.length > 0 && m.status !== 'Cancelled');
+  const now = new Date();
+  const current = months.find((m) => now < m.weeks[m.weeks.length - 1].endsAt) ?? months[months.length - 1] ?? null;
+  month = months.find((m) => m.key === Astro.url.searchParams.get('month')) ?? current;
+  if (month) registrations = await monthRegistrations(env, month.key, mode);
+} catch (error) {
+  loadError = error;
+  console.error('roster: could not read the sheet', error);
+}
+
+const howPaid = (r) => {
+  if (r.method === 'Stripe') return r.paidAt === 'Door' ? 'Online, door price' : 'Online';
+  return `${r.method || 'Paid'} at the door`;
+};
+const amountText = (amount) => (typeof amount === 'number' ? money(amount) : String(amount ?? ''));
+const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+const toRow = (r) => ({ ...r, how: howPaid(r), amountText: amountText(r.amount) });
+
+const paid = registrations.filter((r) => r.status === 'Paid');
+const refunded = registrations.filter((r) => r.status !== 'Paid').sort(byName).map(toRow);
+const groups = [
+  { title: 'Leads', role: 'Lead' },
+  { title: 'Follows', role: 'Follow' },
+].map((group) => {
+  const people = paid.filter((r) => r.role === group.role).sort(byName).map(toRow);
+  const cap = month ? month.caps[group.role] : 0;
+  return { ...group, people, heading: `${group.title} · ${people.length} of ${cap}` };
+});
+const otherRoles = paid.filter((r) => r.role !== 'Lead' && r.role !== 'Follow').sort(byName).map(toRow);
+const total = paid.reduce((sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0), 0);
+const emails = [...new Set(paid.map((r) => r.email).filter((e) => e.includes('@')))];
+const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key === month?.key }));
+---
+<Layout title="Class roster | NYC Balboa">
+  <div class="roster">
+    <p class="eyebrow"><a href="/admin">Organizers</a></p>
+    <h1>Class roster</h1>
+
+    {loadError && <p class="message">Couldn’t read the class sheet: {loadError.message}</p>}
+    {!loadError && !month && <p class="message">There are no months with classes yet.</p>}
+
+    {month && (
+      <>
+        {monthTabs.length > 1 && (
+          <nav class="tabs" aria-label="Month">
+            {monthTabs.map((tab) => (
+              <a href={'/admin/roster?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
+            ))}
+          </nav>
+        )}
+
+        <section class="summary">
+          <h2>{month.name}: Beginner {month.className}</h2>
+          <p>{month.weeks.length} classes from {shortDay(month.firstClass)} · {paid.length} registered · {money(total)} collected</p>
+          {mode === 'test' && <p class="note">Showing test registrations (Stripe is in test mode).</p>}
+          {emails.length > 0 && (
+            <div class="copy">
+              <button type="button" class="button" data-copy-emails={emails.join(', ')}>Copy all {emails.length} emails</button>
+              <span class="copy__status" data-copy-status role="status"></span>
+            </div>
+          )}
+        </section>
+
+        {groups.map((group) => (
+          <section class="group" aria-label={group.title}>
+            <h2>{group.heading}</h2>
+            {group.people.length === 0 ? (
+              <p class="empty">No one yet.</p>
+            ) : (
+              <ol class="people">
+                {group.people.map((r) => (
+                  <li>
+                    <span class="person__name">{r.name || '(no name)'}</span>
+                    <span class="person__meta">{r.rate} · {r.how} · {r.amountText}</span>
+                    {r.email && <a class="person__email" href={'mailto:' + r.email}>{r.email}</a>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        ))}
+
+        {otherRoles.length > 0 && (
+          <section class="group">
+            <h2>Role not set · {otherRoles.length}</h2>
+            <ol class="people">
+              {otherRoles.map((r) => (
+                <li><span class="person__name">{r.name}</span><span class="person__meta">{r.rate} · {r.how} · {r.amountText}</span></li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {refunded.length > 0 && (
+          <section class="group group--refunded">
+            <h2>Refunded or transferred · {refunded.length}</h2>
+            <ol class="people">
+              {refunded.map((r) => (
+                <li><span class="person__name">{r.name}</span><span class="person__meta">{r.role} · {r.status} · {r.amountText}</span></li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <p class="fine">From the Registrations tab of the classes sheet. To fix a mistake, edit or delete the row there.</p>
+      </>
+    )}
+  </div>
+</Layout>
+
+<script>
+  document.querySelector<HTMLButtonElement>('[data-copy-emails]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const status = document.querySelector('[data-copy-status]');
+    const text = button.dataset.copyEmails || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      if (status) status.textContent = 'Copied. Paste them into the Bcc of an email.';
+    } catch {
+      window.prompt('Copy these emails:', text);
+    }
+  });
+</script>
+
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  .roster {
+    max-width: 40rem;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow a {
+    color: var(--sage);
+  }
+
+  .roster h1 {
+    margin-bottom: 1.25rem;
+    font-size: clamp(2.4rem, 9vw, 3.5rem);
+  }
+
+  .roster h2 {
+    margin: 0 0 0.6rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.4rem;
+  }
+
+  .roster h2::before {
+    display: none;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .tabs a {
+    padding: 0.4rem 0.9rem;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .tabs a[aria-current='page'] {
+    color: var(--paper-light);
+    background: var(--burgundy);
+    border-color: var(--burgundy);
+  }
+
+  .summary,
+  .group {
+    margin-top: 1rem;
+    padding: 1.1rem clamp(1rem, 4vw, 1.4rem);
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .summary {
+    border-top: 4px solid var(--burgundy);
+  }
+
+  .summary p {
+    margin: 0;
+    color: #4d4540;
+  }
+
+  .note {
+    margin-top: 0.4rem !important;
+    color: var(--muted) !important;
+    font-size: 0.88rem;
+  }
+
+  .copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 0.9rem;
+  }
+
+  .button {
+    padding: 0.6rem 1.1rem;
+    color: var(--paper-light);
+    font: inherit;
+    font-weight: 700;
+    background: var(--burgundy);
+    border: 0;
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .copy__status {
+    color: var(--sage);
+    font-size: 0.88rem;
+  }
+
+  .people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .people li {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .person__name {
+    font-weight: 600;
+  }
+
+  .person__meta {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .person__email {
+    overflow-wrap: anywhere;
+    font-size: 0.88rem;
+  }
+
+  .empty,
+  .fine {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .fine {
+    margin-top: 1rem;
+  }
+
+  .group--refunded {
+    opacity: 0.7;
+  }
+</style>
