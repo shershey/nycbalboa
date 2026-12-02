@@ -67,7 +67,7 @@ const total = paid.reduce((sum, r) => sum + (typeof r.amount === 'number' ? r.am
 const emails = [...new Set(paid.map((r) => r.email).filter((e) => e.includes('@')))];
 const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key === month?.key }));
 ---
-<Layout title="Class roster | NYC Balboa">
+<Layout title="Class roster | NYC Balboa" app="desk">
   <div class="roster">
     <AdminNav current="roster" person={person} monthKey={month?.key} />
     <h1>Class roster</h1>
