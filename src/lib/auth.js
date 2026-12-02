@@ -58,6 +58,17 @@ export function safeNext(next) {
 
 export const redirectUri = (origin) => `${origin}/api/auth/google/callback`;
 
+// Google only accepts the redirect address registered for https://nycbalboa.com,
+// and sign-in cookies don't carry across www/non-www. So sign-in always runs on
+// this one address. (Local previews on other hosts are left alone.)
+export const CANONICAL_ORIGIN = 'https://nycbalboa.com';
+
+export function canonicalUrl(url) {
+  const isOurs = url.hostname === 'nycbalboa.com' || url.hostname.endsWith('.nycbalboa.com');
+  if (!isOurs || url.origin === CANONICAL_ORIGIN) return null;
+  return new URL(url.pathname + url.search, CANONICAL_ORIGIN);
+}
+
 export function googleSignInUrl(env, origin, state) {
   const params = new URLSearchParams({
     client_id: env.GOOGLE_OAUTH_CLIENT_ID,
