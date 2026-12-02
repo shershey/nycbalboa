@@ -2,6 +2,7 @@
 
 import { appendRow, batchGet, safeCell, updateRange } from '../google-sheets.js';
 import { CLASSES_SHEET_ID, ROLES, RATES, TIME_ZONE } from './config.js';
+import { serialToParts } from './model.js';
 
 function timestamp(date = new Date()) {
   // "12/1/2026 10:00:00" in New York time; the sheet reads it as a date-time.
@@ -81,4 +82,40 @@ export async function addToWaitlist(env, { monthKey, role, name, email, mode }) 
     false,
     '',
   ]);
+}
+
+export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
+
+// A sign-up taken at the door (cash, Venmo, …), added by an organizer.
+export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode }) {
+  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:M', [
+    timestamp(),
+    monthCell(monthKey),
+    role,
+    rate,
+    'Door',
+    method,
+    amount,
+    safeCell(name),
+    safeCell(email),
+    '',
+    mode,
+    'Paid',
+    safeCell(notes ? `Added at the door. ${notes}` : 'Added at the door'),
+  ]);
+}
+
+// Door sign-ups already entered for a month, newest first, so organizers can
+// spot a double entry. Rows are [timestamp, month, role, rate, paid, method, amount, name].
+export async function doorRegistrations(env, monthKey, mode) {
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:M']);
+  const inMonth = (serial) => {
+    if (typeof serial !== 'number') return false;
+    const { year, month } = serialToParts(serial);
+    return `${year}-${String(month).padStart(2, '0')}` === monthKey;
+  };
+  return rows
+    .filter((row) => inMonth(row[1]) && row[4] === 'Door' && row[11] === 'Paid' && String(row[10]).toLowerCase() === mode)
+    .map((row) => ({ role: row[2], rate: row[3], method: row[5], amount: row[6], name: row[7] }))
+    .reverse();
 }

@@ -264,3 +264,11 @@ export async function loadClasses(env, { now = new Date() } = {}) {
       : await batchGet(env, CLASSES_SHEET_ID, SHEET_RANGES);
   return buildClasses(raw, { now, mode: stripeMode(env) });
 }
+
+// Months an organizer can take door sign-ups for: open, with classes, and not
+// over yet. (Online sign-up closes at week 2; the door page doesn't.)
+export function doorMonths(classes, now = new Date()) {
+  return classes.months.filter(
+    (month) => month.status === 'Open' && month.weeks.length > 0 && now < month.weeks[month.weeks.length - 1].endsAt
+  );
+}

@@ -21,7 +21,7 @@ Community website for the NYC Balboa swing dance scene (nycbalboa.com). Maintain
 | Calendar | `/calendar` | `src/content/events.md` (intro text only) | `src/pages/calendar.astro` (Google Calendar embed) |
 | Resources | `/resources` | `src/content/resources.md` | `src/pages/resources.astro` |
 | Weekly Practice | `/weekly-practice` (also `/wednesday-practice`, `/thursday-practice`) | `src/content/weekly-practice.md` | three identical page files — keep them in sync or turn the extras into redirects |
-| Beginner classes (preview only) | `/classes`, `/classes/thanks` | `src/content/classes.md` (door, next steps) and `src/content/classes-faq.md` (questions: each `###` heading becomes a tap-to-open question); schedule, teachers, prices and counts come from the classes Google Sheet | `src/pages/classes.astro` — see "Beginner classes" below |
+| Beginner classes (preview only) | `/classes`, `/classes/thanks`, `/classes/door` (organizers) | `src/content/classes.md` (door, next steps) and `src/content/classes-faq.md` (questions: each `###` heading becomes a tap-to-open question); schedule, teachers, prices and counts come from the classes Google Sheet | `src/pages/classes.astro` — see "Beginner classes" below |
 | Top menu, footer, colors, fonts, site-wide styles | every page | — | `src/layouts/Layout.astro` |
 | Old URLs that redirect | `/offerings` → `/learn`, `/events` → `/calendar` | — | `astro.config.mjs` |
 
@@ -62,7 +62,8 @@ Monthly beginner series on Wednesdays, with Lead/Follow caps, Stripe payments an
 - **Nothing is set up in Stripe per month.** `/api/classes/checkout` works out the price from the sheet and creates a Stripe Checkout Session; `/api/stripe-webhook` and `/classes/thanks` add the paid registration to the Registrations tab (deduplicated by payment ID). Cash/Venmo sign-ups are typed into that tab by hand.
 - **Benefactor is a sliding scale:** students pick a whole-dollar amount per class of at least Settings `benefactor_min_*` and at most `benefactor_max_*` (advance vs. door; a blank maximum means no maximum); the Benefactor rate is the starting value. The checkout endpoint re-checks the range.
 - **Counts** = Registrations rows with Status `Paid` whose Mode matches the Stripe key (`test` with `sk_test_…`, `live` with `sk_live_…`).
-- **Secrets** (Cloudflare Worker secrets in production; `.dev.vars` locally, see `.dev.vars.example`): `GOOGLE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. `CLASSES_SAMPLE_DATA=true` shows example data without credentials.
+- **Door sign-ups:** organizers add cash/Venmo/other sign-ups at `/classes/door` (protected by the `CLASSES_DOOR_CODE` secret; signed-in phones stay signed in for 30 days). Rows go to the Registrations tab with Paid = Door, so the counts include them. Students paying by card should use the QR code to `/classes` instead.
+- **Secrets** (Cloudflare Worker secrets in production; `.dev.vars` locally, see `.dev.vars.example`): `GOOGLE_SERVICE_ACCOUNT_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `CLASSES_DOOR_CODE`. `CLASSES_SAMPLE_DATA=true` shows example data without credentials.
 - **Home screen app (ships with the classes launch):** icons in `public/icons/` ("Bal" design), `public/site.webmanifest` (`display: minimal-ui`), head tags and the footer "Add NYC Balboa to your home screen" link + steps dialog in `Layout.astro`. Only the tab icon (`public/favicon.ico`) is public before launch.
 - Code: `src/lib/classes/` (schedule logic, sheet writes, preview flag), `src/lib/google-sheets.js`, `src/lib/stripe.js` — plain `fetch`, no extra dependencies.
 
