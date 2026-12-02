@@ -1,12 +1,11 @@
 ---
-// Organizer home. Not linked from anywhere public; only Google accounts on the
-// classes sheet's "Door access" tab can sign in. Add new organizer tools to the list.
+// Organizer sign-in. Not linked from anywhere public; only Google accounts on the
+// classes sheet's "Door access" tab can sign in. Signed-in organizers go straight
+// to the door desk; the menu bar (AdminNav) links the other organizer pages.
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
-import AdminNav from '../../components/admin/AdminNav.astro';
 import { authConfigured, signOut } from '../../lib/auth.js';
-import { CLASSES_SHEET_ID } from '../../lib/classes/config.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
 
@@ -36,6 +35,7 @@ if (configured) {
   }
 }
 const notOnList = Boolean(signedInEmail) && !person && !accessError;
+if (person) return Astro.redirect('/admin/desk', 303);
 
 const problems = {
   signin: 'Google sign-in didn’t finish. Please try again.',
@@ -43,16 +43,6 @@ const problems = {
 };
 const problem = problems[params.get('problem') ?? ''];
 
-const tools = [
-  { href: '/admin/desk', title: 'Door desk', text: 'Class night: find people, check them in, and add walk-ins who pay with cash or Venmo.' },
-  { href: '/admin/roster', title: 'Class roster', text: 'Everyone registered for a month, leads and follows, with emails.' },
-  {
-    href: `https://docs.google.com/spreadsheets/d/${CLASSES_SHEET_ID}/edit`,
-    title: 'Classes sheet',
-    text: 'Months, teachers, prices, registrations and the organizer list.',
-    external: true,
-  },
-];
 ---
 <Layout title="Organizers | NYC Balboa">
   <div class="admin">
@@ -69,27 +59,11 @@ const tools = [
         {accessError && <p class="message message--problem">Couldn’t check the organizer list. Try again in a minute.</p>}
         {notOnList && <p class="message message--problem" role="alert">{signedInEmail} isn’t on the organizer list.</p>}
         <p>Sign in with a Google account that’s on the classes sheet’s “Door access” tab.</p>
-        <a class="button" href="/api/auth/google/signin?next=/admin">{notOnList ? 'Use a different Google account' : 'Sign in with Google'}</a>
+        <a class="button" href="/api/auth/google/signin?next=/admin/desk">{notOnList ? 'Use a different Google account' : 'Sign in with Google'}</a>
         <p class="fine">This phone stays signed in for 30 days. <a href="/privacy">Privacy</a></p>
       </div>
     )}
 
-    {person && <AdminNav current="home" person={person} />}
-    {person && (
-      <>
-        <ul class="tools">
-          {tools.map((tool) => (
-            <li>
-              <a class="tool" href={tool.href} target={tool.external ? '_blank' : undefined} rel={tool.external ? 'noopener' : undefined}>
-                <strong>{tool.title}{tool.external ? ' ↗' : ''}</strong>
-                <span>{tool.text}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p class="signout">Signed in as {person.name} ({person.email}) · <a href="/admin?signout=1">Sign out</a></p>
-      </>
-    )}
   </div>
 </Layout>
 
@@ -165,47 +139,4 @@ const tools = [
     font-size: 0.85rem;
   }
 
-  .tools {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tools li {
-    padding: 0;
-  }
-
-  .tool {
-    display: grid;
-    gap: 0.2rem;
-    padding: 1rem 1.2rem;
-    color: var(--ink);
-    text-decoration: none;
-    background: var(--paper-light);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--burgundy);
-    border-radius: 0.4rem;
-  }
-
-  .tool:hover {
-    color: var(--ink);
-    border-color: var(--brass);
-  }
-
-  .tool strong {
-    font-family: 'Newsreader', Georgia, serif;
-    font-size: 1.3rem;
-  }
-
-  .tool span {
-    color: var(--muted);
-    font-size: 0.92rem;
-  }
-
-  .signout {
-    margin-top: 1.5rem;
-    font-size: 0.9rem;
-  }
 </style>

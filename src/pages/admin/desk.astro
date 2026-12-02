@@ -39,7 +39,8 @@ try {
   const classes = await loadClasses(env);
   settings = classes.settings;
   months = doorMonths(classes);
-  month = months.find((m) => m.key === params.get('month')) ?? months[0] ?? null;
+  // The month of tonight's (or the next) class; no picker needed at the door.
+  month = months[0] ?? null;
   if (month) registrations = await monthRegistrations(env, month.key, mode);
 } catch (error) {
   loadError = error;
@@ -80,7 +81,6 @@ const countLine = ROLES.map((role) => {
 const rateRows = month
   ? RATES.map((rate) => ({ rate, perClass: settings.rates.door[rate], total: settings.rates.door[rate] * month.weeks.length }))
   : [];
-const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key === month?.key }));
 
 const problems = {
   name: 'Please enter the student’s name.',
@@ -96,7 +96,7 @@ const checked = params.get('checked');
 ---
 <Layout title="Door desk | NYC Balboa">
   <div class="desk">
-    <AdminNav current="desk" person={person} monthKey={month?.key} />
+    <AdminNav current="desk" person={person} />
     <h1>Door desk</h1>
 
     {loadError && <p class="message message--problem">Couldn’t read the class sheet: {loadError.message}</p>}
@@ -104,14 +104,6 @@ const checked = params.get('checked');
 
     {month && (
       <>
-        {monthTabs.length > 1 && (
-          <nav class="tabs" aria-label="Month">
-            {monthTabs.map((tab) => (
-              <a href={'/admin/desk?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
-            ))}
-          </nav>
-        )}
-
         <section class="summary">
           <h2>{month.name}: Beginner {month.className}</h2>
           <p>{classLabel && <strong>{classLabel}. </strong>}Checked in for the series: {checkedIn.length} of {paid.length} · {countLine}</p>
@@ -201,7 +193,7 @@ const checked = params.get('checked');
               <input id="door-notes" name="notes" autocomplete="off" />
             </label>
             <button class="button" type="submit">Add and check in</button>
-            <p class="fine">For Venmo, check the payment arrived before adding them.</p>
+            <p class="fine">For Venmo, check the payment arrived before adding them. Cash you take is listed under Cash until it’s handed over.</p>
           </form>
         </details>
       </>
@@ -272,29 +264,6 @@ const checked = params.get('checked');
 
   .desk h2::before {
     display: none;
-  }
-
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .tabs a {
-    padding: 0.35rem 0.85rem;
-    color: var(--ink);
-    font-weight: 600;
-    text-decoration: none;
-    background: var(--paper-light);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-  }
-
-  .tabs a[aria-current='page'] {
-    color: var(--paper-light);
-    background: var(--burgundy);
-    border-color: var(--burgundy);
   }
 
   .summary {

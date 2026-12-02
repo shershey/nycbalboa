@@ -1,0 +1,263 @@
+---
+// Cash taken at the door that still needs to reach whoever receives money
+// (ticked on the Door access tab), grouped by who collected it. Venmo and card
+// payments go straight to the receiver, so they never appear here.
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import AdminNav from '../../components/admin/AdminNav.astro';
+import { authConfigured } from '../../lib/auth.js';
+import { getDoorAccess, moneyReceivers } from '../../lib/classes/door-auth.js';
+import { formatDate, money, serialToParts } from '../../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
+import { cashLedger } from '../../lib/classes/registrations.js';
+import { stripeMode } from '../../lib/stripe.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+
+const env = getEnv(Astro.locals);
+let person = null;
+try {
+  if (authConfigured(env)) ({ person } = await getDoorAccess(Astro.cookies, env));
+} catch (error) {
+  console.error('cash: could not check access', error);
+}
+if (!person) return Astro.redirect('/admin', 303);
+
+const mode = stripeMode(env);
+let ledger = { outstanding: [], handedOver: [] };
+let receivers = [];
+let loadError = null;
+try {
+  [ledger, receivers] = await Promise.all([cashLedger(env, mode), moneyReceivers(env)]);
+} catch (error) {
+  loadError = error;
+  console.error('cash: could not read the sheet', error);
+}
+
+const dateOf = (serial) => {
+  if (typeof serial !== 'number') return '';
+  const { year, month, day } = serialToParts(serial);
+  return formatDate(new Date(Date.UTC(year, month - 1, day, 12)), { month: 'short', day: 'numeric' });
+};
+const monthName = (key) => {
+  if (!key) return '';
+  const [year, month] = key.split('-').map(Number);
+  return formatDate(new Date(Date.UTC(year, month - 1, 15)), { month: 'long' });
+};
+
+// One group per collector, largest amount first.
+const byCollector = new Map();
+for (const entry of ledger.outstanding) {
+  byCollector.set(entry.collectedBy, [...(byCollector.get(entry.collectedBy) || []), entry]);
+}
+const groups = [...byCollector]
+  .map(([collector, entries]) => ({
+    collector,
+    total: entries.reduce((sum, e) => sum + e.amount, 0),
+    entries: entries.map((e) => ({ ...e, when: dateOf(e.timestampSerial), month: monthName(e.monthKey) })),
+    items: JSON.stringify(entries.map((e) => ({ row: e.rowNumber, ts: e.timestampSerial ?? '', name: e.name }))),
+    isMe: collector === person.name,
+  }))
+  .sort((a, b) => b.total - a.total);
+const outstandingTotal = groups.reduce((sum, g) => sum + g.total, 0);
+const history = ledger.handedOver.slice(0, 25).map((e) => ({ ...e, when: dateOf(e.timestampSerial) }));
+const receiverText = receivers.length ? receivers.join(' or ') : 'whoever receives money';
+
+const params = Astro.url.searchParams;
+const received = params.get('received');
+const count = params.get('count');
+const skipped = params.get('skipped');
+const problems = {
+  'not-receiver': 'Only someone with “Receives money” ticked on the Door access tab can mark cash as received.',
+  nothing: 'There was nothing to mark as received.',
+  unavailable: 'Couldn’t reach the sheet. Nothing was changed. Try again in a minute.',
+};
+const problem = problems[params.get('problem') ?? ''];
+---
+<Layout title="Cash | NYC Balboa">
+  <div class="cash">
+    <AdminNav current="cash" person={person} />
+    <h1>Cash</h1>
+    <p class="lede">Cash taken at the door that still needs to reach {receiverText}. Venmo and card payments go straight to {receiverText}, so they aren’t listed.</p>
+
+    {received && <p class="message message--ok" role="status">Marked {count} payment{count === '1' ? '' : 's'} from {received} as received.{skipped ? ` ${skipped} had already changed in the sheet and were skipped.` : ''}</p>}
+    {problem && <p class="message message--problem" role="alert">{problem}</p>}
+    {loadError && <p class="message message--problem">Couldn’t read the class sheet: {loadError.message}</p>}
+    {mode === 'test' && <p class="note">Test mode: showing test registrations.</p>}
+
+    {!loadError && (
+      <>
+        <section class="card card--total">
+          <h2>{outstandingTotal > 0 ? money(outstandingTotal) + ' still to hand over' : 'All cash has been handed over'}</h2>
+        </section>
+
+        {groups.map((group) => (
+          <section class="card">
+            <h2>{group.collector}{group.isMe ? ' (you)' : ''}: {money(group.total)}</h2>
+            <ol class="entries">
+              {group.entries.map((e) => (
+                <li><span>{e.name || '(no name)'}</span><span class="entries__meta">{e.method} · {e.month}{e.when ? ' · added ' + e.when : ''}</span><strong>{money(e.amount)}</strong></li>
+              ))}
+            </ol>
+            {person.receivesMoney ? (
+              <form method="post" action="/api/admin/cash-received">
+                <input type="hidden" name="collector" value={group.collector} />
+                <input type="hidden" name="items" value={group.items} />
+                <button class="button" type="submit">Mark {money(group.total)} from {group.collector} as received</button>
+              </form>
+            ) : group.isMe ? (
+              <p class="fine">Hand this to {receiverText}, who will mark it received.</p>
+            ) : null}
+          </section>
+        ))}
+
+        {history.length > 0 && (
+          <section class="card card--history">
+            <h2>Recently handed over</h2>
+            <ol class="entries">
+              {history.map((e) => (
+                <li><span>{e.name || '(no name)'}</span><span class="entries__meta">from {e.collectedBy} · {e.handedOver}</span><strong>{money(e.amount)}</strong></li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </>
+    )}
+  </div>
+</Layout>
+
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  .cash {
+    max-width: 40rem;
+  }
+
+  .cash h1 {
+    margin-bottom: 0.5rem;
+    font-size: clamp(2.2rem, 8vw, 3.2rem);
+  }
+
+  .lede {
+    margin: 0 0 1rem;
+    color: #4d4540;
+  }
+
+  .cash h2 {
+    margin: 0 0 0.6rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.3rem;
+  }
+
+  .cash h2::before {
+    display: none;
+  }
+
+  .card {
+    margin-top: 1rem;
+    padding: 1rem 1.2rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .card--total {
+    border-top: 4px solid var(--burgundy);
+  }
+
+  .card--total h2 {
+    margin: 0;
+  }
+
+  .card--history {
+    opacity: 0.85;
+  }
+
+  .entries {
+    margin: 0 0 0.9rem;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .entries li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .entries li > span:first-child {
+    font-weight: 600;
+  }
+
+  .entries__meta {
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .entries strong {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card--history .entries {
+    margin-bottom: 0;
+  }
+
+  .button {
+    width: 100%;
+    padding: 0.8rem 1.2rem;
+    color: var(--paper-light);
+    font: inherit;
+    font-weight: 700;
+    background: var(--burgundy);
+    border: 0;
+    border-radius: 0.3rem;
+    cursor: pointer;
+  }
+
+  .button:hover {
+    background: var(--burgundy-dark);
+  }
+
+  .message {
+    margin: 0 0 0.75rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    border-radius: 0.3rem;
+  }
+
+  .message--problem {
+    color: var(--burgundy-dark);
+    background: rgba(131, 43, 66, 0.07);
+    border: 1px solid rgba(131, 43, 66, 0.25);
+  }
+
+  .message--ok {
+    color: #2f4a37;
+    background: rgba(100, 116, 105, 0.12);
+    border: 1px solid rgba(100, 116, 105, 0.35);
+  }
+
+  .note,
+  .fine {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+</style>

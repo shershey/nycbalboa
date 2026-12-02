@@ -6,6 +6,7 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import RoleMeters from '../components/classes/RoleMeters.astro';
+import AdminNav from '../components/admin/AdminNav.astro';
 import { Content } from '../content/classes.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
@@ -83,7 +84,6 @@ try {
 } catch (error) {
   console.error('classes page: could not check organizer access', error);
 }
-const monthQuery = month ? '?month=' + month.key : '';
 ---
 <Layout title="Beginner Classes | NYC Balboa">
   <header class="classes-head">
@@ -99,14 +99,7 @@ const monthQuery = month ? '?month=' + month.key : '';
     </div>
   )}
 
-  {organizer && (
-    <nav class="organizer-bar" aria-label="Organizer tools">
-      <span>Organizer tools{month ? ' for ' + month.name : ''}:</span>
-      <a href={'/admin/roster' + monthQuery}>Roster</a>
-      <a href={'/admin/desk' + monthQuery}>Door desk</a>
-      <a href="/admin">All tools</a>
-    </nav>
-  )}
+  {organizer && <div class="organizer-menu"><AdminNav person={organizer} monthKey={month?.key} /></div>}
 
   {month && (
     <section class="series" id="register" aria-labelledby="series-title">
@@ -303,26 +296,8 @@ const monthQuery = month ? '?month=' + month.key : '';
     margin-bottom: 1rem;
   }
 
-  .organizer-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.35rem 1rem;
-    margin-top: 1.5rem;
-    padding: 0.6rem 0.9rem;
-    font-size: 0.9rem;
-    background: rgba(100, 116, 105, 0.12);
-    border: 1px dashed rgba(100, 116, 105, 0.5);
-    border-radius: 0.3rem;
-  }
-
-  .organizer-bar span {
-    color: var(--sage);
-    font-weight: 700;
-  }
-
-  .organizer-bar a {
-    font-weight: 600;
+  .organizer-menu {
+    margin-top: 2.5rem;
   }
 
   .notice {

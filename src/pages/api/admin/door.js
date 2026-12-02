@@ -52,6 +52,7 @@ export async function POST(context) {
       notes: field('notes'),
       addedBy: person.name,
       checkIn: field('checkin') === '1',
+      receivesMoney: Boolean(person.receivesMoney),
       mode: stripeMode(env),
     });
   } catch (error) {
