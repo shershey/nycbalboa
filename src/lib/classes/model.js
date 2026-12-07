@@ -124,7 +124,7 @@ export function parseSettings(rows) {
       door: prices('price_series_door', [90, 120]),
     },
     bundlePrices: prices('price_bundle', [100, 150]),
-    // PROPOSED, not approved: a 1 + 2 bundle bought at the door.
+    // A 1 + 2 bundle bought at the door (the door desk sells it).
     doorBundlePrices: prices('price_bundle_door', [120, 180]),
     dropInPrices: { Student: num('price_dropin_student', 15), Regular: num('price_dropin_regular', 20) },
     seriesWeeks: Math.max(1, num('series_weeks', 6)),
@@ -316,7 +316,8 @@ export function buildClasses(
     .sort((a, b) => a.key.localeCompare(b.key));
 
   // The 1 + 2 bundle: a Balboa 1 and the next Balboa 2 after it ends.
-  // Advance only, so it's offered until Balboa 1's advance prices end.
+  // Online it's offered until Balboa 1's advance prices end; the door desk
+  // can sell it at doorPrices while that Balboa 1 is the door series.
   for (const s of allSeries) {
     if (s.level !== 1 || s.status === 'Cancelled') continue;
     const partner = allSeries.find((p) => p.level === 2 && p.status !== 'Cancelled' && p.firstClass >= s.lastClassEndsAt);
@@ -327,6 +328,7 @@ export function buildClasses(
       partnerKey: partner.key,
       partner,
       prices: settings.bundlePrices,
+      doorPrices: settings.doorBundlePrices,
       separate,
       available: s.isOpen && s.pricing === 'advance' && partner.status === 'Open',
       spotsLeft,

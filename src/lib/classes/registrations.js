@@ -117,7 +117,7 @@ export const HAND_OVER_METHODS = ['Cash', 'Other'];
 // A sign-up taken at the door (cash, Venmo, …), added by an organizer: the
 // whole series (type "Series"), or one class (type "Drop-in", which doesn't
 // take a spot).
-export async function addDoorRegistration(env, { seriesKey, type = 'Series', role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
+export async function addDoorRegistration(env, { seriesKey, partnerKey = null, type = 'Series', role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
   forgetCachedSheet();
   const today = timestamp().split(' ')[0];
   const handedOver = !HAND_OVER_METHODS.includes(method)
@@ -126,25 +126,33 @@ export async function addDoorRegistration(env, { seriesKey, type = 'Series', rol
       ? `${today}, received by ${addedBy}`
       : '';
   const dropInNote = type === 'Drop-in' ? ` Drop-in ${today}.` : '';
-  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
-    timestamp(),
-    seriesCell(seriesKey),
-    role,
-    rate,
-    'Door',
-    method,
-    amount,
-    safeCell(name),
-    safeCell(email),
-    '',
-    mode,
-    'Paid',
-    safeCell(`Added at the door by ${addedBy || 'an organizer'}.${dropInNote}${notes ? ` ${notes}` : ''}`),
-    checkIn ? checkInStamp(addedBy) : '',
-    safeCell(addedBy || ''),
-    safeCell(handedOver),
-    type,
-  ]);
+  // A door bundle adds two rows, like an online one: this series (checked in)
+  // and the Balboa 2 after it, half the amount each.
+  const bundle = type === 'Bundle' && partnerKey;
+  const keys = bundle ? [seriesKey, partnerKey] : [seriesKey];
+  const amounts = bundle ? [Math.ceil(amount * 50) / 100, Math.floor(amount * 50) / 100] : [amount];
+  for (const [i, key] of keys.entries()) {
+    const bundleNote = bundle ? ` Balboa 1 + 2 bundle (${i + 1} of 2), $${amount} in all.` : '';
+    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
+      timestamp(),
+      seriesCell(key),
+      role,
+      rate,
+      'Door',
+      method,
+      amounts[i],
+      safeCell(name),
+      safeCell(email),
+      '',
+      mode,
+      'Paid',
+      safeCell(`Added at the door by ${addedBy || 'an organizer'}.${dropInNote}${bundleNote}${notes ? ` ${notes}` : ''}`),
+      checkIn && i === 0 ? checkInStamp(addedBy) : '',
+      safeCell(addedBy || ''),
+      safeCell(handedOver),
+      bundle ? 'Bundle' : type,
+    ]);
+  }
 }
 
 // Who collected a door payment: the "Collected by" column, or for rows added
