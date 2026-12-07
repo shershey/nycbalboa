@@ -13,12 +13,22 @@ if (!classesEnabled(Astro)) {
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 <Layout title="Natasha Shevchenko & Michael Tan | NYC Balboa">
-  <h1>Natasha Shevchenko &amp; Michael Tan</h1>
-  <Content />
+  <h1 class="bio-title">Natasha Shevchenko &amp; Michael Tan</h1>
+  <div class="bio"><Content /></div>
   <p class="more"><a href="/teachers#natasha-shevchenko">Natasha</a> · <a href="/teachers#michael">Michael</a> · <a href="/learn">Private lessons</a></p>
 </Layout>
 
 <style>
+  h1.bio-title {
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.15;
+  }
+
+  .bio :global(p) {
+    max-width: 44rem;
+    overflow-wrap: break-word;
+  }
+
   .more {
     margin-top: 2rem;
     font-weight: 600;
