@@ -1,0 +1,21 @@
+---
+// A list of teacher cards, shuffled in the browser on every visit so no one is always first.
+// Without JavaScript they show in the order of src/data/teachers.js.
+import TeacherCard from './TeacherCard.astro';
+
+const { teachers, extrasInPreview = false } = Astro.props;
+---
+<div class="teacher-cards" data-shuffle-teachers>
+  {teachers.map((teacher) => <TeacherCard teacher={teacher} extrasInPreview={extrasInPreview} />)}
+</div>
+
+<script>
+  document.querySelectorAll('[data-shuffle-teachers]').forEach((list) => {
+    const cards = Array.from(list.children);
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    list.append(...cards);
+  });
+</script>

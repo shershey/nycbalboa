@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/learn.md';
 import { CLASSES_PUBLIC } from '../lib/classes/config.js';
-import TeacherCard from '../components/TeacherCard.astro';
+import TeacherCards from '../components/TeacherCards.astro';
 import teachers from '../data/teachers.js';
 
 // Until classes launch, the classes bits are switched in by the browser for
@@ -47,7 +47,7 @@ const hideAttrs = { 'data-classes-hide': true };
   </div>
 
   <h2>Private Lessons</h2>
-  {teachers.filter((t) => t.privates).map((teacher) => <TeacherCard teacher={teacher} extrasInPreview />)}
+  <TeacherCards teachers={teachers.filter((t) => t.privates)} extrasInPreview />
 
   <Content />
 

@@ -5,7 +5,7 @@
 export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
-import TeacherCard from '../components/TeacherCard.astro';
+import TeacherCards from '../components/TeacherCards.astro';
 import teachers from '../data/teachers.js';
 import { classesEnabled } from '../lib/classes/preview.js';
 
@@ -21,7 +21,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
     <p class="lede">Learn from competition-winning dancers with years of teaching experience.</p>
   </header>
   <div class="teachers">
-    {teachers.filter((t) => t.classes).map((teacher) => <TeacherCard teacher={teacher} />)}
+    <TeacherCards teachers={teachers.filter((t) => t.classes)} />
   </div>
   <p class="more"><a href="/classes">Classes and registration</a> · <a href="/curriculum">What each week covers</a></p>
 </Layout>

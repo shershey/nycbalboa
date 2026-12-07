@@ -8,7 +8,7 @@
 //   bio       link to the teacher's own bio page.
 //   videos    YouTube video IDs (the part after watch?v=) and a title for each.
 //   classes   shown on /teachers.   privates   shown on /learn.
-//   Order here is the order on both pages.
+//   Both pages shuffle the cards on every visit (src/components/TeacherCards.astro).
 
 export default [
   {
