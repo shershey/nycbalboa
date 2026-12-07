@@ -24,6 +24,7 @@ export default [
       "<p><strong>Fun fact</strong><br />Bobby can teach you how to tie a bow tie—and how to get your hair flopping just right.</p>",
       "<p><strong>Also teaches</strong><br />Bal-Swing, Pure Balboa, lifts and air steps, competition prep, partnership coaching, and dance history.</p>",
     ],
+    website: "https://swungover.wordpress.com/",
     bio: { url: "https://www.youshouldbedancing.nyc/bobby-white" },
     videos: [
       { id: "EKKeCdVfgw0", title: "CalBal Classic 2024, Invitational Mixed Couples: Jennifer and Bobby White" },
