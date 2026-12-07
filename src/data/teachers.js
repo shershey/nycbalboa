@@ -59,7 +59,7 @@ export default [
     alt: "Natasha Shevchenko and Michael Tan dancing Balboa",
     details: [
     ],
-    bio: { url: "https://www.comearound-balboaweekend.hu/en/teachers/" },
+    bio: { url: "/teachers/natasha-and-michael" },
     videos: [
       { id: "RFc0mMBbrq4", title: "CalBal Classic 2025, The Open Classic: Natasha and Michael" },
       { id: "V9-1FuPzJR8", title: "SBW 2025 Advanced Strictly final: Michael Tan and Natasha Shevchenko" },
@@ -79,7 +79,7 @@ export default [
       "<p><strong>Fun fact</strong><br />After social dancing, food is the best food.</p>",
     ],
     website: "https://natashasrhythm.carrd.co/",
-    bio: { url: "https://natashasrhythm.carrd.co/" },
+    bio: { url: "/teachers/natasha-and-michael" },
     videos: [
       { id: "f4LDpuM6vMg", title: "CalBal Classic 2025, Open Mixed Couples finals: Natasha and Dee" },
       { id: "RFc0mMBbrq4", title: "CalBal Classic 2025, The Open Classic: Natasha and Michael" },

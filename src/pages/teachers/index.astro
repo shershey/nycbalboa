@@ -4,10 +4,10 @@
 // link here by id (Teachers tab of the classes sheet). In preview with the classes.
 export const prerender = false;
 
-import Layout from '../layouts/Layout.astro';
-import TeacherCards from '../components/TeacherCards.astro';
-import teachers from '../data/teachers.js';
-import { classesEnabled } from '../lib/classes/preview.js';
+import Layout from '../../layouts/Layout.astro';
+import TeacherCards from '../../components/TeacherCards.astro';
+import teachers from '../../data/teachers.js';
+import { classesEnabled } from '../../lib/classes/preview.js';
 
 if (!classesEnabled(Astro)) {
   return new Response('Not found', { status: 404 });
