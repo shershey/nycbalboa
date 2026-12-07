@@ -78,8 +78,7 @@ export default [
       "<p><strong>Favorite Balboa song</strong><br /><em>“White Heat”</em> by Jimmie Lunceford</p>",
       "<p><strong>Fun fact</strong><br />After social dancing, food is the best food.</p>",
     ],
-    website: "https://natashasrhythm.carrd.co/",
-    bio: { url: "/teachers/natasha-and-michael" },
+    bio: { url: "https://natashasrhythm.carrd.co/" },
     videos: [
       { id: "f4LDpuM6vMg", title: "CalBal Classic 2025, Open Mixed Couples finals: Natasha and Dee" },
       { id: "RFc0mMBbrq4", title: "CalBal Classic 2025, The Open Classic: Natasha and Michael" },
