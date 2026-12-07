@@ -80,6 +80,32 @@
   }
 }
 
+.instructor-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.instructor-card__links[hidden] {
+  display: none;
+}
+
+.instructor-card__button {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  color: var(--burgundy-dark);
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--brass);
+  border-radius: 999px;
+}
+
+.instructor-card__button:hover {
+  color: var(--paper-light);
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+}
+
 .instructor-card__videos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

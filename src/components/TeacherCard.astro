@@ -15,7 +15,12 @@ const extrasAttrs = extrasInPreview && !CLASSES_PUBLIC ? { 'data-classes-show': 
   <div class="instructor-card__details">
     <h3>{teacher.url ? <a href={teacher.url}>{teacher.name}</a> : teacher.name}</h3>
     {teacher.details.map((line) => <Fragment set:html={line} />)}
-    {teacher.bio && <p {...extrasAttrs}><a href={teacher.bio.url}>{teacher.bio.label}</a></p>}
+    {(teacher.bio || teacher.website) && (
+      <p class="instructor-card__links" {...extrasAttrs}>
+        {teacher.bio && <a class="instructor-card__button" href={teacher.bio.url}>Bio</a>}
+        {teacher.website && <a class="instructor-card__button" href={teacher.website}>Website</a>}
+      </p>
+    )}
     {teacher.videos.length > 0 && (
       <div class="instructor-card__videos" {...extrasAttrs}>
         {teacher.videos.map((video) => (
