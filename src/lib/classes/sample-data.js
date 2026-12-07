@@ -15,7 +15,6 @@ export function sampleSheet(now = new Date()) {
     ['1 + 2 bundle, Regular (advance only)', 150, 'price_bundle_regular'],
     ['Drop-in, Student', 15, 'price_dropin_student'],
     ['Drop-in, Regular', 20, 'price_dropin_regular'],
-    ['Proposed or Final', 'Proposed', 'prices_status'],
     ['Classes per series', 6, 'series_weeks'],
     ['', 12, 'default_cap'],
     ['', '7:00 PM', 'class_start'],

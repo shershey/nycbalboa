@@ -6,7 +6,7 @@ export const prerender = false;
 import Layout from '../../layouts/Layout.astro';
 import { loadClasses, longDay, timeRange } from '../../lib/classes/model.js';
 import { getEnv } from '../../lib/classes/preview.js';
-import { CONTACT_EMAIL, CONTACT_HREF } from '../../lib/classes/config.js';
+import CopyEmail from '../../components/CopyEmail.astro';
 import { recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
@@ -69,7 +69,7 @@ const nextWeek = series?.weeks.find((week) => week.endsAt > new Date());
   ) : (
     <section class="thanks">
       <h1>Payment not finished</h1>
-      <p class="lede">We couldn’t confirm a payment for this registration. If you were charged, email <a href={CONTACT_HREF}>{CONTACT_EMAIL}</a> and we’ll sort it out.</p>
+      <p class="lede">We couldn’t confirm a payment for this registration. If you were charged, email <CopyEmail /> and we’ll sort it out.</p>
       <p><a href="/classes">Back to classes</a></p>
     </section>
   )}

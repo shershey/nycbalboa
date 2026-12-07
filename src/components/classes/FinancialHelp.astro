@@ -1,18 +1,14 @@
 ---
-// "Can't afford it? Reach out." Shown next to class prices (homepage card,
-// /classes). A mailto to the contact address with the subject "Financial help".
-import { FINANCIAL_HELP_HREF } from '../../lib/classes/config.js';
+// "Can't afford it?" note next to class prices on /classes, with the contact
+// email shown as text and a Copy button.
+import CopyEmail from '../CopyEmail.astro';
 ---
-<p class="financial-help"><a href={FINANCIAL_HELP_HREF}>Can’t afford it? Reach out.</a> We don’t want cost to keep anyone away.</p>
+<p class="financial-help"><strong>Can’t afford it?</strong> Email <CopyEmail subject="Financial help" />. We don’t want cost to keep anyone away.</p>
 
 <style>
   .financial-help {
     margin: 0.75rem 0;
     color: #4d4540;
     font-size: 0.92rem;
-  }
-
-  .financial-help a {
-    font-weight: 700;
   }
 </style>

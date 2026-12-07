@@ -1,5 +1,6 @@
 ---
-import { CLASSES_PUBLIC, CONTACT_EMAIL, CONTACT_HREF } from '../lib/classes/config.js';
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+import CopyEmail from '../components/CopyEmail.astro';
 
 // app: which home screen app this page installs as. 'site' is NYC Balboa (opens
 // the homepage); 'desk' is the organizers' Bal Desk (opens the door desk).
@@ -469,9 +470,14 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         text-align: center;
       }
 
-      .footer-contact a {
+      .footer-contact {
+        scroll-margin-top: 6rem;
+      }
+
+      .footer-contact :global(a) {
         color: #fff8ec;
       }
+
 
       .social-links {
         display: flex;
@@ -599,7 +605,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
           <a href="/learn" aria-current={isActive('/learn') ? 'page' : undefined}>Learn</a>
           <a href="/calendar" aria-current={isActive('/calendar') ? 'page' : undefined}>Calendar</a>
           <a href="/resources" aria-current={isActive('/resources') ? 'page' : undefined}>Resources</a>
-          <a href={CONTACT_HREF}>Contact</a>
+          <a href="#contact">Contact</a>
         </nav>
         <a href="/classes" class="classes-pill" data-classes-pill hidden={!CLASSES_PUBLIC} aria-current={isActive('/classes') ? 'page' : undefined}><span class="classes-pill__dot" aria-hidden="true"></span>Classes</a>
       </div>
@@ -623,6 +629,26 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
       </script>
     )}
     <script>
+      // Copy buttons next to email addresses: copy the address and say so.
+      document.addEventListener('click', async (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
+        if (!(button instanceof HTMLElement)) return;
+        const text = button.dataset.copy || '';
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const field = document.createElement('textarea');
+          field.value = text;
+          document.body.appendChild(field);
+          field.select();
+          document.execCommand('copy');
+          field.remove();
+        }
+        const label = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(() => (button.textContent = label), 1500);
+      });
+
       const navToggle = document.getElementById('nav-toggle');
       const primaryNav = document.getElementById('primary-nav');
 
@@ -661,7 +687,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         </a>
       </div>
       NYC Balboa &mdash; swing dancing in New York City
-      <p class="footer-contact">Contact: <a href={CONTACT_HREF}>{CONTACT_EMAIL}</a></p>
+      <p class="footer-contact" id="contact">Contact us: <CopyEmail /></p>
       <p class="home-screen-link">
         <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
           Add {homeApp.label} to your home screen

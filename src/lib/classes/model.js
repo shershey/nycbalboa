@@ -125,8 +125,6 @@ export function parseSettings(rows) {
     },
     bundlePrices: prices('price_bundle', [100, 150]),
     dropInPrices: { Student: num('price_dropin_student', 15), Regular: num('price_dropin_regular', 20) },
-    // Anything but "Final" shows a "proposed prices" note in the preview.
-    pricesFinal: text(byKey.prices_status).toLowerCase() === 'final',
     seriesWeeks: Math.max(1, num('series_weeks', 6)),
     defaultCap: num('default_cap', 12),
     classStart: parseTime(byKey.class_start, { hour: 19, minute: 0 }),

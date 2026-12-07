@@ -55,7 +55,7 @@ const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
 
 const problems = {
-  choose: 'Please choose a role and a price.',
+  choose: 'Please choose lead or follow, and a price.',
   closed: 'Registration for that series has closed. Here’s the next one.',
   'bundle-closed': 'The Balboa 1 + 2 bundle is only sold in advance, and it’s no longer available for this series.',
   'full-lead': 'Sorry, the last lead spot just filled.',
@@ -218,7 +218,7 @@ try {
               <div class="choices choices--two">
                 {ROLES.map((role) => (
                   <label class="choice">
-                    <input type="radio" name="role" id={'role-' + role} value={role} checked={role === defaultRole} disabled={chosen.spotsLeft[role] === 0} data-role />
+                    <input type="radio" name="role" id={'role-' + role} value={role} required disabled={chosen.spotsLeft[role] === 0} data-role />
                     <span>{role}<em data-spots>{chosen.spotsLeft[role] === 0 ? 'Full' : chosen.spotsLeft[role] + ' left'}</em></span>
                   </label>
                 ))}
@@ -273,7 +273,6 @@ try {
   {classes && (
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
-      {isPreview && !settings.pricesFinal && <p class="placeholder-note">Proposed prices, not final yet. They come from the Settings tab of the classes sheet.</p>}
       <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
       <div class="table-wrap">
         <table class="prices">
