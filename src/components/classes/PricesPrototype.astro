@@ -40,9 +40,9 @@ const perClass = (o: any, rate: string) => Math.round(o.online[rate] / (o.id ===
   {variant !== 'table' && (
     <fieldset class="pp-toggle">
       <legend class="sr-only">Show prices for</legend>
-      {RATES.map((rate, i) => (
+      {RATES.map((rate) => (
         <label>
-          <input type="radio" name="pp-rate" value={rate} checked={i === 0} />
+          <input type="radio" name="pp-rate" value={rate} checked={rate === 'Regular'} />
           <span>{rate}</span>
         </label>
       ))}
