@@ -3,14 +3,15 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
-import { CALENDAR_TIME_ZONE, getUpcomingEvents } from '../lib/google-calendar.js';
+import { CALENDAR_TIME_ZONE, getUpcomingEvents, ysbdSignups } from '../lib/google-calendar.js';
+import HomeYsbdCard from '../components/HomeYsbdCard.astro';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
 const showClasses = classesEnabled(Astro);
-const [{ events: upcomingEvents, error: calendarError }, classes] = await Promise.all([
-  getUpcomingEvents({ days: 7 }),
+const [{ events: calendarEvents, error: calendarError }, classes] = await Promise.all([
+  getUpcomingEvents({ days: 60 }),
   showClasses
     ? loadClasses(getEnv(Astro.locals), { cached: true })
         .catch((error) => {
@@ -19,6 +20,12 @@ const [{ events: upcomingEvents, error: calendarError }, classes] = await Promis
         })
     : null,
 ]);
+
+// The agenda shows the next 7 days; the YSBD card looks further ahead for anything
+// with a registration link. Like the class card, it only shows with ?preview=classes for now.
+const weekAhead = Date.now() + 7 * 86400000;
+const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
+const signups = showClasses ? ysbdSignups(calendarEvents) : [];
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
@@ -93,6 +100,7 @@ const eventTime = (event) => {
     </div>
     <div class="home-main">
       {classes?.featured && <HomeClassCard classes={classes} />}
+      {signups.length > 0 && <HomeYsbdCard events={signups} />}
       {showClasses ? (
         // Classes preview: the class card above replaces homepage.md's first
         // paragraph (its "New to Balboa?" line). At launch, delete that paragraph.
