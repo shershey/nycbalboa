@@ -82,6 +82,7 @@ const options = series
         note: `${series.weeks.length} classes · ${series.pricing === 'door' ? 'door price' : 'in advance'}`,
         prices: series.prices,
         spotsLeft: series.spotsLeft,
+        caps: series.caps,
       },
       ...(bundle
         ? [
@@ -91,11 +92,15 @@ const options = series
               note: `${series.weeks.length + bundle.partner.weeks.length} classes · Balboa 2 starts ${shortDay(bundle.partner.firstClass)}`,
               prices: bundle.prices,
               spotsLeft: bundle.spotsLeft,
+              caps: series.caps,
             },
           ]
         : []),
     ]
   : [];
+// "5/12": how many have signed up, so people can see the balance and how
+// the class is filling. For the bundle, the fuller of the two series.
+const roleCount = (o, role) => `${o.caps[role] - o.spotsLeft[role]}/${o.caps[role]}${o.spotsLeft[role] === 0 ? ' · Full' : ''}`;
 const chosen = options.find((o) => o.value === option) ?? options[0];
 
 // Shortcuts for signed-in organizers only. Only organizers have a sign-in
@@ -203,7 +208,7 @@ try {
                 <div class="choices choices--stacked">
                   {options.map((o) => (
                     <label class="choice">
-                      <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, spotsLeft: o.spotsLeft })} />
+                      <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, spotsLeft: o.spotsLeft, caps: o.caps })} />
                       <span>{o.label}<em>{o.note}</em></span>
                     </label>
                   ))}
@@ -220,7 +225,7 @@ try {
                 {ROLES.map((role) => (
                   <label class="choice">
                     <input type="radio" name="role" id={'role-' + role} value={role} required disabled={chosen.spotsLeft[role] === 0} data-role />
-                    <span>{role}<em data-spots>{chosen.spotsLeft[role] === 0 ? 'Full' : chosen.spotsLeft[role] + ' left'}</em></span>
+                    <span>{role}<em data-spots>{roleCount(chosen, role)}</em></span>
                   </label>
                 ))}
               </div>
@@ -327,7 +332,8 @@ try {
         const left = o.spotsLeft[input.value];
         input.disabled = left === 0;
         const spots = input.parentElement?.querySelector('[data-spots]');
-        if (spots) spots.textContent = left === 0 ? 'Full' : `${left} left`;
+        const cap = o.caps[input.value];
+        if (spots) spots.textContent = `${cap - left}/${cap}${left === 0 ? ' · Full' : ''}`;
       });
     }
 
