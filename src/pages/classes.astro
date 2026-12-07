@@ -112,7 +112,11 @@ try {
     <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
     <h1>Learn Balboa</h1>
     <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed.</p>
-    <p class="head-links"><a href="/curriculum">What each week covers</a> · <a href="/teachers">Meet the teachers</a></p>
+    <p class="head-teachers">Learn from competition-winning dancers with years of teaching experience.</p>
+    <p class="head-links"><a href="/teachers">Meet the teachers</a> · <a href="/curriculum">What each week covers</a></p>
+    {classes?.running && classes.running.key !== series?.key && (
+      <p class="head-now">Now running: {classes.running.name}, week {classes.running.currentWeek} of {classes.running.weeks.length}.</p>
+    )}
   </header>
 
   {!series && (
@@ -195,7 +199,7 @@ try {
             {options.length > 1 && (
               <fieldset>
                 <legend>Sign up for</legend>
-                <div class="choices">
+                <div class="choices choices--stacked">
                   {options.map((o) => (
                     <label class="choice">
                       <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, spotsLeft: o.spotsLeft })} />
@@ -636,6 +640,16 @@ try {
     cursor: pointer;
   }
 
+  .choices--stacked .choice span {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+  }
+
+  .choices--stacked .choice em {
+    white-space: normal;
+  }
+
   .choice em {
     color: var(--muted);
     font-size: 0.85rem;
@@ -848,9 +862,18 @@ try {
       border-right: 0;
     }
   }
-  .head-links {
+  .head-teachers {
     margin: 0.75rem 0 0;
+  }
+
+  .head-links {
+    margin: 0.35rem 0 0;
     font-weight: 600;
+  }
+
+  .head-now {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
   }
 
   .facts--note {
