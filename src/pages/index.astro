@@ -139,6 +139,11 @@ const eventTime = (event) => {
                     <span aria-hidden="true">📍</span>
                     {event.location || 'Location to be announced'}
                   </p>
+                  {event.isWorkshop && event.signupUrl && (
+                    <a class="event-signup" href={event.signupUrl} target="_blank" rel="noopener">
+                      Sign up at YSBD <span aria-hidden="true">→</span>
+                    </a>
+                  )}
                 </div>
               </li>
             );
@@ -395,6 +400,19 @@ const eventTime = (event) => {
 
   .event-details {
     min-width: 0;
+  }
+
+  .event-signup {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--burgundy);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .event-signup:hover {
+    color: var(--burgundy-dark);
+    text-decoration: underline;
   }
 
   .event-time {

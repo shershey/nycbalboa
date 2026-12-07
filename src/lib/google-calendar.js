@@ -33,6 +33,22 @@ function decodeText(value = '') {
     .trim();
 }
 
+// YSBD events are written by scripts/sync-calendar.mjs with a description like
+// "Balboa\nInstructor: Jen\n\n...\n\nRegister: https://...\n\nAuto-synced from
+// You Should Be Dancing". Pull out the sign-up link so the site can show a button.
+function readYsbd(title, rawDescription = '') {
+  const lines = (rawDescription || '').split(/\\n/i).map(decodeText);
+  const fromYsbd = lines.some((line) => /^Auto-synced from You Should Be Dancing/i.test(line));
+  if (!fromYsbd) return { fromYsbd: false, signupUrl: null, instructor: null, isWorkshop: false };
+
+  const signupUrl = lines.find((line) => /^Register: https:\/\//i.test(line))?.slice('Register: '.length) || null;
+  const instructor = lines.find((line) => /^Instructor: /i.test(line))?.slice('Instructor: '.length) || null;
+  // The feed doesn't say which YSBD widget an event came from, so go by the name for now.
+  const isWorkshop = /workshop|intensive|boot ?camp/i.test(`${title} ${lines[0] || ''}`);
+
+  return { fromYsbd, signupUrl, instructor, isWorkshop };
+}
+
 function timeZoneOffset(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -129,12 +145,14 @@ function parseEvents(source) {
 
       if (!start || !end || status === 'CANCELLED') return null;
 
+      const title = decodeText(readProperty(block, 'SUMMARY')?.value) || 'Untitled event';
       return {
-        title: decodeText(readProperty(block, 'SUMMARY')?.value) || 'Untitled event',
+        title,
         location: decodeText(readProperty(block, 'LOCATION')?.value),
         start: start.date,
         end: end.date,
         allDay: start.allDay,
+        ...readYsbd(title, readProperty(block, 'DESCRIPTION')?.value),
       };
     })
     .filter(Boolean);
@@ -188,6 +206,15 @@ export async function getUpcomingEvents({ limit, days } = {}) {
     );
     return { events: [], error: true, errorMessage: `${error.name}: ${error.message}` };
   }
+}
+
+// Upcoming YSBD workshops that have a sign-up link, for the calendar page.
+export async function getUpcomingWorkshops({ limit = 3, days = 90 } = {}) {
+  const { events, error } = await getUpcomingEvents({ days });
+  return {
+    workshops: events.filter((event) => event.isWorkshop && event.signupUrl).slice(0, limit),
+    error,
+  };
 }
 
 export { CALENDAR_TIME_ZONE };
