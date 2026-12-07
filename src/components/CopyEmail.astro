@@ -1,0 +1,42 @@
+---
+// The contact email as plain, selectable text (a mailto link) plus a Copy
+// button, so people whose mail link does nothing can still grab it. The Copy
+// button's click script is in Layout.astro and its styles below are global, so Markdown pages can
+// use the same markup: <button type="button" class="copy-email__btn" data-copy="…">Copy</button>
+import { CONTACT_EMAIL } from '../lib/classes/config.js';
+
+const { email = CONTACT_EMAIL, subject } = Astro.props;
+const href = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+---
+<span class="copy-email"><a href={href}>{email}</a> <button type="button" class="copy-email__btn" data-copy={email}>Copy</button></span>
+
+<!-- Global so the same button markup in Markdown pages is styled too. Every
+     page has one of these in the footer, so the styles are always loaded. -->
+<style is:global>
+  .copy-email {
+    white-space: nowrap;
+  }
+
+  .copy-email a {
+    user-select: all;
+  }
+
+  .copy-email__btn {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.55rem;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8em;
+    font-weight: 600;
+    vertical-align: baseline;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    cursor: pointer;
+    opacity: 0.85;
+  }
+
+  .copy-email__btn:hover {
+    opacity: 1;
+  }
+</style>

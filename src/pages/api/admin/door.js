@@ -1,9 +1,10 @@
-// POST from the organizer door page: adds a cash/Venmo/other sign-up to the
-// Registrations tab so the Lead/Follow counts include it.
+// POST from the organizer door page: adds a cash/Venmo/other sign-up (the whole
+// series, or a drop-in for one class) to the Registrations tab. Series sign-ups
+// count toward Lead/Follow; drop-ins don't.
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
 import { getDoorPerson } from '../../../lib/classes/door-auth.js';
-import { doorMonths, loadClasses } from '../../../lib/classes/model.js';
+import { doorSeries, loadClasses } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { addDoorRegistration, DOOR_METHODS } from '../../../lib/classes/registrations.js';
 import { stripeMode } from '../../../lib/stripe.js';
@@ -26,13 +27,14 @@ export async function POST(context) {
 
   const form = await request.formData();
   const field = (name) => String(form.get(name) || '').trim();
-  const monthKey = field('month');
+  const seriesKey = field('series');
+  const type = field('type') === 'Drop-in' ? 'Drop-in' : 'Series';
   const role = field('role');
   const rate = field('rate');
   const method = field('method');
   const name = field('name');
   const amount = Number(field('amount').replace(/^\$/, ''));
-  const back = (query) => seeOther(`/admin/desk?month=${encodeURIComponent(monthKey)}&${query}#walkin`);
+  const back = (query) => seeOther(`/admin/desk?series=${encodeURIComponent(seriesKey)}&${query}#walkin`);
 
   if (!name) return back('problem=name');
   if (!ROLES.includes(role) || !RATES.includes(rate) || !DOOR_METHODS.includes(method)) return back('problem=choose');
@@ -40,9 +42,10 @@ export async function POST(context) {
 
   try {
     const classes = await loadClasses(env);
-    if (!doorMonths(classes).some((m) => m.key === monthKey)) return back('problem=month');
+    if (!doorSeries(classes).some((s) => s.key === seriesKey)) return back('problem=series');
     await addDoorRegistration(env, {
-      monthKey,
+      seriesKey,
+      type,
       role,
       rate,
       method,
@@ -59,5 +62,5 @@ export async function POST(context) {
     console.error('door sign-up: could not write to the sheet', error);
     return back('problem=unavailable');
   }
-  return seeOther(`/admin/desk?month=${encodeURIComponent(monthKey)}&added=${encodeURIComponent(name)}`);
+  return seeOther(`/admin/desk?series=${encodeURIComponent(seriesKey)}&added=${encodeURIComponent(name)}`);
 }

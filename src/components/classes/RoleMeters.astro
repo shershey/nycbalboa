@@ -1,16 +1,17 @@
 ---
-// "Leads 9 of 12 / Follows 11 of 12" with a small bar for each role.
+// "Leads 9/12 · Follows 11/12" with a small bar for each role, so people can
+// see how close a series is to full.
 import { ROLES } from '../../lib/classes/config.js';
 
-const { month } = Astro.props;
+const { series } = Astro.props;
 const label = { Lead: 'Leads', Follow: 'Follows' };
 const meters = ROLES.map((role) => {
-  const cap = month.caps[role];
-  const count = Math.min(month.registered[role], cap);
-  const full = month.spotsLeft[role] === 0;
+  const cap = series.caps[role];
+  const count = Math.min(series.registered[role], cap);
+  const full = series.spotsLeft[role] === 0;
   return {
     full,
-    text: `${label[role]} ${full ? 'full' : `${count} of ${cap}`}`,
+    text: `${label[role]} ${count}/${cap}${full ? ' · full' : ''}`,
     width: `width: ${cap ? Math.round((count / cap) * 100) : 0}%`,
   };
 });

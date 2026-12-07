@@ -2,11 +2,11 @@
 // Menu bar for organizers: on every page under /admin, and on /classes when an
 // organizer is signed in.
 
-const { current, person, monthKey } = Astro.props;
-const monthQuery = monthKey ? '?month=' + monthKey : '';
+const { current, person, seriesKey } = Astro.props;
+const seriesQuery = seriesKey ? '?series=' + seriesKey : '';
 const links = [
   { key: 'desk', href: '/admin/desk', label: 'Door desk' },
-  { key: 'roster', href: '/admin/roster' + monthQuery, label: 'Roster' },
+  { key: 'roster', href: '/admin/roster' + seriesQuery, label: 'Roster' },
   { key: 'cash', href: '/admin/cash', label: 'Cash' },
 ];
 ---

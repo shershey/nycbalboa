@@ -1,23 +1,20 @@
 ---
-// The "register for the next series" card at the top of the homepage.
-import RoleMeters from './RoleMeters.astro';
-import { money, shortDay, timeRange } from '../../lib/classes/model.js';
+// The homepage class card: kept short on purpose. When the next Balboa 1
+// starts and one button to /classes; the details live on /classes.
+import { shortDay, timeRange } from '../../lib/classes/model.js';
 
-const { month } = Astro.props;
-const first = month.weeks[0];
-const startLine = month.started
-  ? `Started ${shortDay(month.firstClass)} · join until ${shortDay(month.registrationClosesAt)}`
-  : `Starts ${shortDay(month.firstClass)}`;
+const { classes } = Astro.props;
+const series = classes.featured;
+const first = series.weeks[0];
+const when = series.started ? `Started ${shortDay(series.firstClass)}` : `Starts ${shortDay(series.firstClass)}`;
 ---
 <article class="class-card" aria-labelledby="class-card-title">
   <div class="class-card__body">
-    <span class="class-card__eyebrow">Learn Balboa · Wednesdays {timeRange(first.startsAt, first.endsAt)}</span>
-    <h2 id="class-card-title">{month.name}: Beginner {month.className}</h2>
-    <span class="class-card__facts">{startLine} · {month.weeks.length} weeks · from {money(month.weeklyRates.Student)} a class</span>
-    <RoleMeters month={month} />
-    <span class="class-card__rule">A new series starts the first Wednesday of every month. No partner or experience needed.</span>
+    <span class="class-card__eyebrow">Learn Balboa</span>
+    <h2 id="class-card-title">{series.title}</h2>
+    <span class="class-card__facts">{when} · {series.weeks.length} Wednesdays, {timeRange(first.startsAt, first.endsAt)} · No partner needed</span>
   </div>
-  <a class="class-card__button" href={`/classes?month=${month.key}#register`}>Register</a>
+  <a class="class-card__button" href="/classes">See classes</a>
 </article>
 
 <style>
@@ -74,12 +71,8 @@ const startLine = month.started
     font-size: 0.98rem;
   }
 
-  .class-card__rule {
-    margin-top: 0.8rem;
-    color: var(--muted);
-    font-size: 0.88rem;
-    line-height: 1.5;
-  }
+
+
 
   .class-card__button {
     display: inline-flex;

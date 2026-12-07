@@ -1,0 +1,14 @@
+---
+// "Can't afford it?" note next to class prices on /classes, with the contact
+// email shown as text and a Copy button.
+import CopyEmail from '../CopyEmail.astro';
+---
+<p class="financial-help"><strong>Can’t afford it?</strong> Email <CopyEmail subject="Financial help" />. We don’t want cost to keep anyone away.</p>
+
+<style>
+  .financial-help {
+    margin: 0.75rem 0;
+    color: #4d4540;
+    font-size: 0.92rem;
+  }
+</style>

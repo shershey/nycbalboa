@@ -8,9 +8,9 @@ import AdminNav from '../../components/admin/AdminNav.astro';
 import { authConfigured } from '../../lib/auth.js';
 import { RATES, ROLES } from '../../lib/classes/config.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
-import { doorMonths, formatDate, loadClasses, money, shortDay } from '../../lib/classes/model.js';
+import { doorSeries, formatDate, loadClasses, money, shortDay } from '../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
-import { DOOR_METHODS, monthRegistrations } from '../../lib/classes/registrations.js';
+import { DOOR_METHODS, seriesRegistrations } from '../../lib/classes/registrations.js';
 import { stripeMode } from '../../lib/stripe.js';
 
 if (!classesEnabled(Astro)) {
@@ -30,18 +30,16 @@ if (!person) return Astro.redirect('/admin', 303);
 
 const params = Astro.url.searchParams;
 const mode = stripeMode(env);
-let months = [];
-let month = null;
+let series = null;
 let settings = null;
 let registrations = [];
 let loadError = null;
 try {
   const classes = await loadClasses(env);
   settings = classes.settings;
-  months = doorMonths(classes);
-  // The month of tonight's (or the next) class; no picker needed at the door.
-  month = months[0] ?? null;
-  if (month) registrations = await monthRegistrations(env, month.key, mode);
+  // The series of tonight's (or the next) class; no picker needed at the door.
+  series = doorSeries(classes)[0] ?? null;
+  if (series) registrations = await seriesRegistrations(env, series.key, mode);
 } catch (error) {
   loadError = error;
   console.error('desk: could not read the sheet', error);
@@ -50,7 +48,7 @@ try {
 // Which class is this desk for? "Tonight" if there's one today in New York.
 const now = new Date();
 const today = formatDate(now, { year: 'numeric', month: 'numeric', day: 'numeric' });
-const nextClass = month?.weeks.find((week) => now < week.endsAt) ?? null;
+const nextClass = series?.weeks.find((week) => now < week.endsAt) ?? null;
 const classLabel = nextClass
   ? formatDate(nextClass.startsAt, { year: 'numeric', month: 'numeric', day: 'numeric' }) === today
     ? 'Tonight'
@@ -69,6 +67,7 @@ const people = paid.map((r) => ({
   ...r,
   how: howPaid(r),
   isStudent: r.rate === 'Student',
+  typeTag: r.type === 'Bundle' ? 'Bundle 1 + 2' : r.type === 'Drop-in' ? 'Drop-in' : '',
   search: (r.name + ' ' + r.email).toLowerCase(),
 }));
 const checkedIn = paid.filter((r) => r.checkedIn);
@@ -78,15 +77,20 @@ const countLine = ROLES.map((role) => {
   return (role === 'Lead' ? 'Leads ' : 'Follows ') + here + ' of ' + all;
 }).join(' · ');
 
-const rateRows = month
-  ? RATES.map((rate) => ({ rate, perClass: settings.rates.door[rate], total: settings.rates.door[rate] * month.weeks.length }))
+// Door prices: the whole series, or one class (drop-in).
+const rateRows = series
+  ? RATES.map((rate) => ({
+      rate,
+      series: settings.seriesPrices.door[rate],
+      dropIn: settings.dropInPrices[rate],
+    }))
   : [];
 
 const problems = {
   name: 'Please enter the student’s name.',
   choose: 'Please choose a role, a price and how they paid.',
   amount: 'Please enter the amount they paid.',
-  month: 'That month isn’t open for door sign-ups.',
+  series: 'That series isn’t open for door sign-ups.',
   unavailable: 'Couldn’t reach the sheet. Nothing was saved. Try again in a minute.',
   changed: 'The sheet changed since this page loaded, so nothing was saved. Here’s the fresh list; try again.',
 };
@@ -100,12 +104,13 @@ const checked = params.get('checked');
     <h1>Door desk</h1>
 
     {loadError && <p class="message message--problem">Couldn’t read the class sheet: {loadError.message}</p>}
-    {!loadError && !month && <p class="message">There’s no open month with classes still to come.</p>}
+    {!loadError && !series && <p class="message">There’s no open series with classes still to come.</p>}
 
-    {month && (
+    {series && (
       <>
         <section class="summary">
-          <h2>{month.name}: Beginner {month.className}</h2>
+          <h2>{series.title} · from {shortDay(series.firstClass)}</h2>
+          {nextClass && <p>Week {nextClass.number} of {series.weeks.length}{nextClass.topicTbd ? '' : `: ${nextClass.topic}`}</p>}
           <p>{classLabel && <strong>{classLabel}. </strong>}Checked in for the series: {checkedIn.length} of {paid.length} · {countLine}</p>
           {mode === 'test' && <p class="note">Test mode: showing test registrations.</p>}
         </section>
@@ -127,6 +132,7 @@ const checked = params.get('checked');
                 <span class="person__meta">
                   {p.role}
                   {p.isStudent ? <span class="tag tag--student">Student · check ID</span> : <span class="tag">{p.rate}</span>}
+                  {p.typeTag && <span class="tag">{p.typeTag}</span>}
                 </span>
                 <span class="person__meta">{p.how}</span>
               </div>
@@ -134,7 +140,7 @@ const checked = params.get('checked');
                 <span class="person__done">✓ Checked in<br /><small>{p.checkedIn}</small></span>
               ) : (
                 <form method="post" action="/api/admin/checkin">
-                  <input type="hidden" name="month" value={month.key} />
+                  <input type="hidden" name="series" value={series.key} />
                   <input type="hidden" name="row" value={p.rowNumber} />
                   <input type="hidden" name="ts" value={String(p.timestampSerial ?? '')} />
                   <input type="hidden" name="name" value={p.name} />
@@ -150,7 +156,7 @@ const checked = params.get('checked');
         <details class="walkin" id="walkin" data-walkin open={people.length === 0 || undefined}>
           <summary>+ Add a walk-in</summary>
           <form method="post" action="/api/admin/door" data-door-form>
-            <input type="hidden" name="month" value={month.key} />
+            <input type="hidden" name="series" value={series.key} />
             <input type="hidden" name="checkin" value="1" />
             <label class="field">Name
               <input id="door-name" name="name" required autocomplete="off" autocapitalize="words" />
@@ -167,12 +173,19 @@ const checked = params.get('checked');
               </div>
             </fieldset>
             <fieldset>
+              <legend>For</legend>
+              <div class="choices choices--two">
+                <label class="choice"><input type="radio" name="type" id="door-type-series" value="Series" checked /><span>Whole series<em>{series.weeks.length} classes</em></span></label>
+                <label class="choice"><input type="radio" name="type" id="door-type-dropin" value="Drop-in" /><span>Drop-in<em>Tonight only</em></span></label>
+              </div>
+            </fieldset>
+            <fieldset>
               <legend>Price</legend>
-              <div class="choices">
+              <div class="choices choices--two">
                 {rateRows.map((row) => (
                   <label class="choice">
-                    <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-total={row.total} />
-                    <span>{row.rate}<em>{money(row.perClass)}/class · {money(row.total)}</em></span>
+                    <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-series={row.series} data-dropin={row.dropIn} />
+                    <span>{row.rate}<em>{money(row.series)} series · {money(row.dropIn)} drop-in</em></span>
                   </label>
                 ))}
               </div>
@@ -186,8 +199,8 @@ const checked = params.get('checked');
               </div>
             </fieldset>
             <label class="field">Amount paid
-              <span class="amount-input"><span aria-hidden="true">$</span><input id="door-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required value={rateRows.find((r) => r.rate === 'Regular')?.total} /></span>
-              <small>The door price for the month. Change it for a discount or a benefactor’s amount. Card payers: have them scan the QR code instead.</small>
+              <span class="amount-input"><span aria-hidden="true">$</span><input id="door-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required value={rateRows.find((r) => r.rate === 'Regular')?.series} /></span>
+              <small>The door price for the series or drop-in. Change it for a discount. Card payers: have them scan the QR code instead.</small>
             </label>
             <label class="field"><span>Notes <small>(optional)</small></span>
               <input id="door-notes" name="notes" autocomplete="off" />
@@ -234,8 +247,10 @@ const checked = params.get('checked');
   amount?.addEventListener('input', () => (edited = true));
   form?.addEventListener('change', (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.name !== 'rate' || edited || !amount) return;
-    amount.value = target.dataset.total ?? amount.value;
+    if (!(target instanceof HTMLInputElement) || !['rate', 'type'].includes(target.name) || edited || !amount) return;
+    const rate = form.querySelector<HTMLInputElement>('input[name="rate"]:checked');
+    const dropIn = form.querySelector<HTMLInputElement>('input[name="type"]:checked')?.value === 'Drop-in';
+    amount.value = (dropIn ? rate?.dataset.dropin : rate?.dataset.series) ?? amount.value;
   });
 </script>
 

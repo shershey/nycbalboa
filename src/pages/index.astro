@@ -3,18 +3,16 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
-import { Content as ClassesCallout } from '../content/homepage-classes-callout.md';
 import { CALENDAR_TIME_ZONE, getUpcomingEvents } from '../lib/google-calendar.js';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
 const showClasses = classesEnabled(Astro);
-const [{ events: upcomingEvents, error: calendarError }, featuredClass] = await Promise.all([
+const [{ events: upcomingEvents, error: calendarError }, classes] = await Promise.all([
   getUpcomingEvents({ days: 7 }),
   showClasses
     ? loadClasses(getEnv(Astro.locals), { cached: true })
-        .then((classes) => classes.featured)
         .catch((error) => {
           console.error('homepage: could not load classes', error);
           return null;
@@ -94,12 +92,11 @@ const eventTime = (event) => {
       </div>
     </div>
     <div class="home-main">
-      {featuredClass && <HomeClassCard month={featuredClass} />}
+      {classes?.featured && <HomeClassCard classes={classes} />}
       {showClasses ? (
-        // Classes preview: the classes callout replaces homepage.md's first paragraph
-        // (its "New to Balboa?" line). At launch, move the callout into homepage.md.
+        // Classes preview: the class card above replaces homepage.md's first
+        // paragraph (its "New to Balboa?" line). At launch, delete that paragraph.
         <div class="copy copy--classes">
-          <ClassesCallout />
           <div class="copy__rest"><Content /></div>
         </div>
       ) : (

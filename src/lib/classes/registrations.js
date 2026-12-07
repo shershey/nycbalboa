@@ -2,7 +2,7 @@
 
 import { appendRow, batchGet, batchUpdate, safeCell, updateRange } from '../google-sheets.js';
 import { CLASSES_SHEET_ID, ROLES, RATES, TIME_ZONE } from './config.js';
-import { forgetCachedSheet, serialToParts } from './model.js';
+import { forgetCachedSheet, isoDate, serialToParts } from './model.js';
 
 function timestamp(date = new Date()) {
   // "12/1/2026 10:00:00" in New York time; the sheet reads it as a date-time.
@@ -18,65 +18,87 @@ function timestamp(date = new Date()) {
   return `${parts.month}/${parts.day}/${parts.year} ${Number(parts.hour) % 24}:${parts.minute}:${parts.second}`;
 }
 
-const monthCell = (key) => {
-  const [year, month] = key.split('-').map(Number);
-  return `${month}/1/${year}`;
+// A series is known by its start date: "2027-01-06" → "1/6/2027" in the sheet.
+export const SERIES_KEY = /^\d{4}-\d{2}-\d{2}$/;
+const seriesCell = (key) => {
+  const [year, month, day] = key.split('-').map(Number);
+  return `${month}/${day}/${year}`;
 };
+const seriesKeyOf = (serial) => isoDate(serialToParts(serial));
 
-async function findPaymentRow(env, paymentId) {
+// Every sheet row with this payment ID (a bundle has two: one per series).
+async function findPaymentRows(env, paymentId) {
   const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!J2:J']);
-  const index = rows.findIndex((row) => String(row[0] ?? '') === paymentId);
-  return index === -1 ? null : index + 2; // sheet row number
+  return rows.flatMap((row, index) => (String(row[0] ?? '') === paymentId ? [index + 2] : []));
 }
 
 // Records a paid Stripe Checkout Session once. Called from both the webhook and
 // the thank-you page; the payment ID check keeps it from being added twice.
+// A Balboa 1 + 2 bundle adds a row to each series (half the amount on each),
+// so it counts in both series' leads and follows.
 export async function recordStripeRegistration(env, session) {
   forgetCachedSheet();
   if (session.payment_status !== 'paid') return { recorded: false, reason: 'unpaid' };
 
   const meta = session.metadata || {};
-  if (!/^\d{4}-\d{2}$/.test(meta.month || '') || !ROLES.includes(meta.role) || !RATES.includes(meta.rate)) {
+  const bundle = Boolean(meta.bundle_with);
+  if (
+    !SERIES_KEY.test(meta.series || '') ||
+    (bundle && !SERIES_KEY.test(meta.bundle_with)) ||
+    !ROLES.includes(meta.role) ||
+    !RATES.includes(meta.rate)
+  ) {
     return { recorded: false, reason: 'not-a-class-registration' };
   }
 
   const paymentId = String(session.payment_intent || session.id);
-  if (await findPaymentRow(env, paymentId)) return { recorded: false, reason: 'already-recorded' };
+  if ((await findPaymentRows(env, paymentId)).length > 0) return { recorded: false, reason: 'already-recorded' };
 
   const name =
     session.custom_fields?.find((field) => field.key === 'full_name')?.text?.value || session.customer_details?.name || '';
+  const total = (session.amount_total ?? 0) / 100;
+  const keys = bundle ? [meta.series, meta.bundle_with] : [meta.series];
+  const amounts = bundle ? [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100] : [total];
 
-  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:M', [
-    timestamp(),
-    monthCell(meta.month),
-    meta.role,
-    meta.rate,
-    meta.pricing === 'door' ? 'Door' : 'Advance',
-    'Stripe',
-    (session.amount_total ?? 0) / 100,
-    safeCell(name),
-    safeCell(session.customer_details?.email || ''),
-    paymentId,
-    session.livemode ? 'live' : 'test',
-    'Paid',
-    meta.rate === 'Benefactor' && meta.per_class ? `Benefactor: $${meta.per_class} a class` : '',
-  ]);
+  for (const [i, key] of keys.entries()) {
+    const bundleNote = bundle ? `Balboa 1 + 2 bundle (${i + 1} of 2), $${total} in all.` : '';
+    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
+      timestamp(),
+      seriesCell(key),
+      meta.role,
+      meta.rate,
+      meta.pricing === 'door' ? 'Door' : 'Advance',
+      'Stripe',
+      amounts[i],
+      safeCell(name),
+      safeCell(session.customer_details?.email || ''),
+      paymentId,
+      session.livemode ? 'live' : 'test',
+      'Paid',
+      bundleNote,
+      '',
+      '',
+      '',
+      bundle ? 'Bundle' : 'Series',
+    ]);
+  }
   return { recorded: true };
 }
 
-// A full refund frees the spot: the counts only include rows marked Paid.
+// A full refund frees the spot (both spots, for a bundle): the counts only
+// include rows marked Paid.
 export async function markRefunded(env, paymentId) {
   forgetCachedSheet();
-  const row = await findPaymentRow(env, String(paymentId));
-  if (!row) return false;
-  await updateRange(env, CLASSES_SHEET_ID, `Registrations!L${row}`, [['Refunded']]);
+  const rows = await findPaymentRows(env, String(paymentId));
+  if (rows.length === 0) return false;
+  await batchUpdate(env, CLASSES_SHEET_ID, rows.map((row) => ({ range: `Registrations!L${row}`, values: [['Refunded']] })));
   return true;
 }
 
-export async function addToWaitlist(env, { monthKey, role, name, email, mode }) {
+export async function addToWaitlist(env, { seriesKey, role, name, email, mode }) {
   await appendRow(env, CLASSES_SHEET_ID, 'Waitlist!A:H', [
     timestamp(),
-    monthCell(monthKey),
+    seriesCell(seriesKey),
     role,
     safeCell(name),
     safeCell(email),
@@ -88,12 +110,14 @@ export async function addToWaitlist(env, { monthKey, role, name, email, mode }) 
 
 export const DOOR_METHODS = ['Cash', 'Venmo', 'Card', 'Other'];
 
-// A sign-up taken at the door (cash, Venmo, …), added by an organizer.
 // Cash (and "Other") taken at the door has to reach whoever receives the money.
 // Venmo and card payments go straight to them, so they never need handing over.
 export const HAND_OVER_METHODS = ['Cash', 'Other'];
 
-export async function addDoorRegistration(env, { monthKey, role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
+// A sign-up taken at the door (cash, Venmo, …), added by an organizer: the
+// whole series (type "Series"), or one class (type "Drop-in", which doesn't
+// take a spot).
+export async function addDoorRegistration(env, { seriesKey, type = 'Series', role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false }) {
   forgetCachedSheet();
   const today = timestamp().split(' ')[0];
   const handedOver = !HAND_OVER_METHODS.includes(method)
@@ -101,9 +125,10 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
     : receivesMoney
       ? `${today}, received by ${addedBy}`
       : '';
-  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:P', [
+  const dropInNote = type === 'Drop-in' ? ` Drop-in ${today}.` : '';
+  await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
     timestamp(),
-    monthCell(monthKey),
+    seriesCell(seriesKey),
     role,
     rate,
     'Door',
@@ -114,10 +139,11 @@ export async function addDoorRegistration(env, { monthKey, role, rate, method, a
     '',
     mode,
     'Paid',
-    safeCell(`Added at the door by ${addedBy || 'an organizer'}.${notes ? ` ${notes}` : ''}`),
+    safeCell(`Added at the door by ${addedBy || 'an organizer'}.${dropInNote}${notes ? ` ${notes}` : ''}`),
     checkIn ? checkInStamp(addedBy) : '',
     safeCell(addedBy || ''),
     safeCell(handedOver),
+    type,
   ]);
 }
 
@@ -143,7 +169,7 @@ export async function cashLedger(env, mode) {
     .map(({ row, rowNumber }) => ({
       rowNumber,
       timestampSerial: row[0],
-      monthKey: typeof row[1] === 'number' ? monthKeyOf(row[1]) : '',
+      seriesKey: typeof row[1] === 'number' ? seriesKeyOf(row[1]) : '',
       name: String(row[7] ?? '').trim(),
       method: String(row[5] ?? ''),
       amount: typeof row[6] === 'number' ? row[6] : Number(row[6]) || 0,
@@ -181,35 +207,31 @@ function checkInStamp(by) {
 }
 
 // Marks one registration as checked in. The row number comes from the page, so
-// the row is re-read and must still be the same person (same month, timestamp
+// the row is re-read and must still be the same person (same series, timestamp
 // and name) before anything is written, in case the sheet was edited meanwhile.
-export async function checkInRegistration(env, { row, monthKey, timestampSerial, name, by }) {
+export async function checkInRegistration(env, { row, seriesKey, timestampSerial, name, by }) {
   if (!Number.isInteger(row) || row < 2) return { ok: false, reason: 'missing' };
   const [rows] = await batchGet(env, CLASSES_SHEET_ID, [`Registrations!A${row}:N${row}`]);
   const current = rows[0] || [];
-  const sameMonth = typeof current[1] === 'number' && monthKeyOf(current[1]) === monthKey;
+  const sameSeries = typeof current[1] === 'number' && seriesKeyOf(current[1]) === seriesKey;
   const samePerson = current[0] === timestampSerial && String(current[7] ?? '').trim() === name;
-  if (!sameMonth || !samePerson) return { ok: false, reason: 'changed' };
+  if (!sameSeries || !samePerson) return { ok: false, reason: 'changed' };
   if (current[11] !== 'Paid') return { ok: false, reason: 'not-paid' };
   if (String(current[13] ?? '').trim()) return { ok: true, already: true };
   await updateRange(env, CLASSES_SHEET_ID, `Registrations!N${row}`, [[checkInStamp(by)]]);
   return { ok: true };
 }
 
-function monthKeyOf(serial) {
-  const { year, month } = serialToParts(serial);
-  return `${year}-${String(month).padStart(2, '0')}`;
-}
-
-// Every registration for a month (online and door), in sheet order, for the
-// current Stripe mode. Sheet columns: [timestamp, month, role, rate, paid,
-// method, amount, name, email, payment ID, mode, status, notes].
-export async function monthRegistrations(env, monthKey, mode) {
-  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:N']);
-  const inMonth = (serial) => typeof serial === 'number' && monthKeyOf(serial) === monthKey;
+// Every registration for a series (online, bundle and door), in sheet order,
+// for the current Stripe mode. Sheet columns: [timestamp, series start, role,
+// rate, paid, method, amount, name, email, payment ID, mode, status, notes,
+// checked in, collected by, handed over, type].
+export async function seriesRegistrations(env, seriesKey, mode) {
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:Q']);
+  const inSeries = (serial) => typeof serial === 'number' && seriesKeyOf(serial) === seriesKey;
   return rows
     .map((row, index) => ({ row, rowNumber: index + 2 }))
-    .filter(({ row }) => inMonth(row[1]) && String(row[10] ?? '').toLowerCase() === mode)
+    .filter(({ row }) => inSeries(row[1]) && String(row[10] ?? '').toLowerCase() === mode)
     .map(({ row, rowNumber }) => ({
       rowNumber,
       timestampSerial: row[0],
@@ -223,12 +245,13 @@ export async function monthRegistrations(env, monthKey, mode) {
       status: String(row[11] ?? ''),
       notes: String(row[12] ?? ''),
       checkedIn: String(row[13] ?? '').trim(),
+      type: String(row[16] ?? '').trim() || 'Series',
     }));
 }
 
-// Door sign-ups already entered for a month, newest first, so organizers can
+// Door sign-ups already entered for a series, newest first, so organizers can
 // spot a double entry.
-export async function doorRegistrations(env, monthKey, mode) {
-  const all = await monthRegistrations(env, monthKey, mode);
+export async function doorRegistrations(env, seriesKey, mode) {
+  const all = await seriesRegistrations(env, seriesKey, mode);
   return all.filter((r) => r.paidAt === 'Door' && r.status === 'Paid').reverse();
 }

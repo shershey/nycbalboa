@@ -22,15 +22,15 @@ export async function POST(context) {
   if (!person) return seeOther('/admin');
 
   const form = await request.formData();
-  const monthKey = String(form.get('month') || '');
+  const seriesKey = String(form.get('series') || '');
   const name = String(form.get('name') || '').trim();
   const ts = String(form.get('ts') || '');
-  const back = (query) => seeOther(`/admin/desk?month=${encodeURIComponent(monthKey)}&${query}`);
+  const back = (query) => seeOther(`/admin/desk?series=${encodeURIComponent(seriesKey)}&${query}`);
 
   try {
     const result = await checkInRegistration(env, {
       row: Number(form.get('row')),
-      monthKey,
+      seriesKey,
       timestampSerial: ts === '' ? undefined : Number(ts),
       name,
       by: person.name,

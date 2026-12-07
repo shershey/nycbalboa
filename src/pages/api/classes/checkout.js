@@ -1,8 +1,10 @@
 // POST from the /classes registration form → a Stripe Checkout page.
 // The price is always worked out here from the sheet, never taken from the form.
+// "option" is "series" (this series only) or "bundle" (Balboa 1 + the Balboa 2
+// after it, advance only).
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
-import { loadClasses, parseBenefactorAmount } from '../../../lib/classes/model.js';
+import { loadClasses, shortDay } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { createCheckoutSession, StripeNotConfiguredError } from '../../../lib/stripe.js';
 
@@ -15,43 +17,46 @@ export async function POST(context) {
   if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
 
   const form = await request.formData();
-  const monthKey = String(form.get('month') || '');
+  const seriesKey = String(form.get('series') || '');
   const role = String(form.get('role') || '');
   const rate = String(form.get('rate') || '');
-  const back = (problem) => seeOther(`/classes?month=${encodeURIComponent(monthKey)}&problem=${problem}#register`);
+  const isBundle = String(form.get('option') || 'series') === 'bundle';
+  const back = (problem) => seeOther(`/classes?series=${encodeURIComponent(seriesKey)}&problem=${problem}#register`);
 
   if (!ROLES.includes(role) || !RATES.includes(rate)) return back('choose');
 
   const env = getEnv(locals);
-  let month;
+  let series;
   try {
     const classes = await loadClasses(env);
-    month = classes.openMonths.find((m) => m.key === monthKey);
+    series = classes.openSeries.find((s) => s.key === seriesKey);
   } catch (error) {
     console.error('classes checkout: could not read the sheet', error);
     return back('unavailable');
   }
-  if (!month) return back('closed');
-  if (month.spotsLeft[role] <= 0) return back(`full-${role.toLowerCase()}`);
+  if (!series) return back('closed');
 
-  // Benefactors choose their own amount per class within the sheet's range.
-  let perClass = month.weeklyRates[rate];
-  if (rate === 'Benefactor') {
-    perClass = parseBenefactorAmount(form.get('benefactor_amount'), month.benefactor);
-    if (perClass === null) return back('benefactor-amount');
-  }
-  const total = perClass * month.weeks.length;
+  const bundle = isBundle ? series.bundle : null;
+  if (isBundle && !bundle?.available) return back('bundle-closed');
+  const spotsLeft = bundle ? bundle.spotsLeft : series.spotsLeft;
+  if (spotsLeft[role] <= 0) return back(`full-${role.toLowerCase()}`);
+
+  const total = (bundle ? bundle.prices : series.prices)[rate];
 
   const origin = new URL(request.url).origin;
-  const description = `Beginner ${month.className} · ${month.label} · ${role}`;
+  const description = bundle
+    ? `Beginner Balboa 1 + 2 bundle · from ${shortDay(series.firstClass)} · ${role}`
+    : `${series.title} · from ${shortDay(series.firstClass)} · ${role}`;
+  const classCount = series.weeks.length + (bundle ? bundle.partner.weeks.length : 0);
   const metadata = {
-    month: month.key,
+    series: series.key,
+    ...(bundle ? { bundle_with: bundle.partnerKey } : {}),
     role,
     rate,
-    per_class: perClass,
-    pricing: month.pricing,
-    weeks: month.weeks.length,
-    class: month.className,
+    amount: total,
+    pricing: bundle ? 'advance' : series.pricing,
+    classes: classCount,
+    class: bundle ? 'Balboa 1 + 2' : series.name,
   };
 
   try {
@@ -65,7 +70,7 @@ export async function POST(context) {
             unit_amount: Math.round(total * 100),
             product_data: {
               name: description,
-              description: `${month.weeks.length} Wednesdays · ${rate} rate, $${perClass} a class${month.pricing === 'door' ? ' (door)' : ''}`,
+              description: `${classCount} Wednesdays · ${rate} rate${!bundle && series.pricing === 'door' ? ' (door)' : ''}`,
             },
           },
         },
@@ -74,7 +79,7 @@ export async function POST(context) {
       metadata,
       payment_intent_data: { description, metadata },
       success_url: `${origin}/classes/thanks?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/classes?month=${month.key}&problem=canceled#register`,
+      cancel_url: `${origin}/classes?series=${series.key}&problem=canceled#register`,
     });
     return seeOther(session.url);
   } catch (error) {

@@ -1,6 +1,6 @@
 ---
-// Organizer-only class roster: everyone registered for a month (online and at
-// the door), split into leads and follows, with a copy-all-emails button.
+// Organizer-only class roster: everyone registered for a series (online, bundle
+// and at the door), split into leads and follows, with a copy-all-emails button.
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
@@ -9,7 +9,7 @@ import { authConfigured } from '../../lib/auth.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
 import { loadClasses, money, shortDay } from '../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
-import { monthRegistrations } from '../../lib/classes/registrations.js';
+import { seriesRegistrations } from '../../lib/classes/registrations.js';
 import { stripeMode } from '../../lib/stripe.js';
 
 if (!classesEnabled(Astro)) {
@@ -28,17 +28,16 @@ try {
 if (!person) return Astro.redirect('/admin', 303);
 
 const mode = stripeMode(env);
-let months = [];
-let month = null;
+let allSeries = [];
+let series = null;
 let registrations = [];
 let loadError = null;
 try {
   const classes = await loadClasses(env);
-  months = classes.months.filter((m) => m.weeks.length > 0 && m.status !== 'Cancelled');
-  const now = new Date();
-  const current = months.find((m) => now < m.weeks[m.weeks.length - 1].endsAt) ?? months[months.length - 1] ?? null;
-  month = months.find((m) => m.key === Astro.url.searchParams.get('month')) ?? current;
-  if (month) registrations = await monthRegistrations(env, month.key, mode);
+  allSeries = classes.series;
+  const current = allSeries.find((s) => !s.over) ?? allSeries[allSeries.length - 1] ?? null;
+  series = allSeries.find((s) => s.key === Astro.url.searchParams.get('series')) ?? current;
+  if (series) registrations = await seriesRegistrations(env, series.key, mode);
 } catch (error) {
   loadError = error;
   console.error('roster: could not read the sheet', error);
@@ -50,7 +49,8 @@ const howPaid = (r) => {
 };
 const amountText = (amount) => (typeof amount === 'number' ? money(amount) : String(amount ?? ''));
 const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
-const toRow = (r) => ({ ...r, how: howPaid(r), amountText: amountText(r.amount) });
+const typeText = (r) => (r.type === 'Bundle' ? ' · Bundle 1 + 2' : r.type === 'Drop-in' ? ' · Drop-in' : '');
+const toRow = (r) => ({ ...r, how: howPaid(r) + typeText(r), amountText: amountText(r.amount) });
 
 const paid = registrations.filter((r) => r.status === 'Paid');
 const refunded = registrations.filter((r) => r.status !== 'Paid').sort(byName).map(toRow);
@@ -59,35 +59,36 @@ const groups = [
   { title: 'Follows', role: 'Follow' },
 ].map((group) => {
   const people = paid.filter((r) => r.role === group.role).sort(byName).map(toRow);
-  const cap = month ? month.caps[group.role] : 0;
-  return { ...group, people, heading: `${group.title} · ${people.length} of ${cap}` };
+  const spots = people.filter((r) => r.type !== 'Drop-in').length; // drop-ins don't take a spot
+  const cap = series ? series.caps[group.role] : 0;
+  return { ...group, people, heading: `${group.title} · ${spots}/${cap}` };
 });
 const otherRoles = paid.filter((r) => r.role !== 'Lead' && r.role !== 'Follow').sort(byName).map(toRow);
 const total = paid.reduce((sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0), 0);
 const emails = [...new Set(paid.map((r) => r.email).filter((e) => e.includes('@')))];
-const monthTabs = months.map((m) => ({ key: m.key, label: m.name, current: m.key === month?.key }));
+const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${shortDay(s.firstClass)}`, current: s.key === series?.key }));
 ---
 <Layout title="Class roster | NYC Balboa" app="desk">
   <div class="roster">
-    <AdminNav current="roster" person={person} monthKey={month?.key} />
+    <AdminNav current="roster" person={person} seriesKey={series?.key} />
     <h1>Class roster</h1>
 
     {loadError && <p class="message">Couldn’t read the class sheet: {loadError.message}</p>}
-    {!loadError && !month && <p class="message">There are no months with classes yet.</p>}
+    {!loadError && !series && <p class="message">There are no series yet.</p>}
 
-    {month && (
+    {series && (
       <>
-        {monthTabs.length > 1 && (
-          <nav class="tabs" aria-label="Month">
-            {monthTabs.map((tab) => (
-              <a href={'/admin/roster?month=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
+        {seriesTabs.length > 1 && (
+          <nav class="tabs" aria-label="Series">
+            {seriesTabs.map((tab) => (
+              <a href={'/admin/roster?series=' + tab.key} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>
             ))}
           </nav>
         )}
 
         <section class="summary">
-          <h2>{month.name}: Beginner {month.className}</h2>
-          <p>{month.weeks.length} classes from {shortDay(month.firstClass)} · {paid.length} registered · {money(total)} collected</p>
+          <h2>{series.title}</h2>
+          <p>{series.weeks.length} classes from {shortDay(series.firstClass)} · {paid.length} registered · {money(total)} collected</p>
           {mode === 'test' && <p class="note">Showing test registrations (Stripe is in test mode).</p>}
           {emails.length > 0 && (
             <div class="copy">

@@ -1,0 +1,151 @@
+---
+// What each week of Beginner Balboa 1 and 2 covers. Topics come from the
+// Curriculum tab of the classes sheet (level, week, topic, details), so they
+// change without code. The intro lives in src/content/curriculum.md.
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import { Content } from '../content/curriculum.md';
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+import { LEVELS, levelName, loadClasses, parseCurriculum, shortDay } from '../lib/classes/model.js';
+import { classesEnabled, getEnv } from '../lib/classes/preview.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+let classes = null;
+try {
+  classes = await loadClasses(getEnv(Astro.locals), { cached: true });
+} catch (error) {
+  console.error('curriculum page: could not read the sheet', error);
+}
+const curriculum = classes?.curriculum ?? parseCurriculum([]);
+const anyTbd = LEVELS.some((level) => curriculum[level].some((w) => w.tbd));
+const levels = LEVELS.map((level) => {
+  const next = classes?.series.find((s) => s.level === level && !s.over) ?? null;
+  return {
+    level,
+    name: levelName(level),
+    weeks: curriculum[level].map((w) => ({ ...w, date: next?.weeks[w.week - 1] ? shortDay(next.weeks[w.week - 1].startsAt) : null })),
+    next,
+  };
+});
+---
+<Layout title="Curriculum | NYC Balboa">
+  <header>
+    <p class="eyebrow">Beginner Balboa 1 &amp; 2</p>
+    <h1>What each week covers</h1>
+  </header>
+  <div class="intro"><Content /></div>
+  {anyTbd && !CLASSES_PUBLIC && <div class="placeholder-note">Placeholder: Jen Barnett is writing the curriculum. Topics marked “coming soon” are filled in from the Curriculum tab of the classes sheet.</div>}
+
+  <div class="levels">
+    {levels.map((l) => (
+      <section aria-labelledby={`balboa-${l.level}`}>
+        <h2 id={`balboa-${l.level}`}>{l.name}</h2>
+        {l.next && (
+          <p class="next">
+            {l.next.running ? `Running now, week ${l.next.currentWeek} of ${l.next.weeks.length}.` : `Next series starts ${shortDay(l.next.firstClass)}.`}
+            {l.next.isOpen && <> <a href={`/classes?series=${l.next.key}#register`}>Register</a></>}
+          </p>
+        )}
+        <ol class="weeks">
+          {l.weeks.map((w) => (
+            <li id={`balboa-${l.level}-week-${w.week}`}>
+              <span class="weeks__num">Week {w.week}{w.date && <small>{w.date}</small>}</span>
+              <span>
+                <strong class:list={{ tbd: w.tbd }}>{w.tbd ? 'Topic coming soon' : w.topic}</strong>
+                {w.details && <span class="details">{w.details}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+
+  <p class="more"><a href="/classes">Classes and registration</a> · <a href="/teachers">Meet the teachers</a></p>
+</Layout>
+
+<style>
+  .eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .placeholder-note {
+    display: inline-block;
+    padding: 0.35rem 0.7rem;
+    color: #7a5a1f;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: rgba(189, 145, 69, 0.2);
+    border-radius: 0.3rem;
+  }
+
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1rem 2.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .next {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+  }
+
+  .weeks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .weeks li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 6rem;
+  }
+
+  .weeks li:target {
+    background: rgba(189, 145, 69, 0.12);
+  }
+
+  .weeks__num {
+    font-weight: 600;
+  }
+
+  .weeks__num small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  .tbd {
+    color: var(--muted);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .details {
+    display: block;
+    color: #4d4540;
+    font-size: 0.92rem;
+  }
+
+  .more {
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+</style>

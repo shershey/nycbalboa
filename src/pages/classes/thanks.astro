@@ -6,6 +6,7 @@ export const prerender = false;
 import Layout from '../../layouts/Layout.astro';
 import { loadClasses, longDay, timeRange } from '../../lib/classes/model.js';
 import { getEnv } from '../../lib/classes/preview.js';
+import CopyEmail from '../../components/CopyEmail.astro';
 import { recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
@@ -15,7 +16,8 @@ const env = getEnv(Astro.locals);
 const sessionId = Astro.url.searchParams.get('session_id') || '';
 
 let session = null;
-let month = null;
+let series = null;
+let partner = null;
 let venue = null;
 try {
   if (/^cs_[A-Za-z0-9_]+$/.test(sessionId)) session = await retrieveCheckoutSession(env, sessionId);
@@ -33,7 +35,8 @@ if (paid) {
   }
   try {
     const classes = await loadClasses(env, { cached: true });
-    month = classes.months.find((m) => m.key === session.metadata?.month) ?? null;
+    series = classes.series.find((s) => s.key === session.metadata?.series) ?? null;
+    partner = classes.series.find((s) => s.key === session.metadata?.bundle_with) ?? null;
     venue = classes.settings.venue;
   } catch (error) {
     console.error('classes thanks: could not read the sheet', error);
@@ -41,12 +44,12 @@ if (paid) {
 }
 
 const meta = session?.metadata ?? {};
-const nextWeek = month?.weeks.find((week) => week.endsAt > new Date());
+const nextWeek = series?.weeks.find((week) => week.endsAt > new Date());
 ---
 <Layout title="You're registered | NYC Balboa">
   {paid ? (
     <section class="thanks">
-      <p class="eyebrow">Beginner {meta.class} · {month?.label ?? meta.month}</p>
+      <p class="eyebrow">Beginner {meta.class}{series ? ` · from ${longDay(series.firstClass)}` : ''}</p>
       <h1>You’re registered!</h1>
       <p class="lede">
         {nextWeek
@@ -54,6 +57,8 @@ const nextWeek = month?.weeks.find((week) => week.endsAt > new Date());
           : `You’re signed up as a ${meta.role?.toLowerCase()}.`}
       </p>
       <ul>
+        {partner && <li><strong>Balboa 2</strong> starts {longDay(partner.firstClass)}. You’re registered for both.</li>}
+        <li><strong>What we’ll cover:</strong> see the <a href="/curriculum">curriculum</a>.</li>
         {venue && <li><strong>Where:</strong> {venue}. <a href="/weekly-practice">How to find the studio</a>.</li>}
         <li><strong>Wear:</strong> comfortable clothes and shoes that slide a little on a wood floor.</li>
         <li><strong>Stay after class</strong> for <a href="/weekly-practice">Wednesday Practice</a> to try out what you learned.</li>
@@ -64,7 +69,7 @@ const nextWeek = month?.weeks.find((week) => week.endsAt > new Date());
   ) : (
     <section class="thanks">
       <h1>Payment not finished</h1>
-      <p class="lede">We couldn’t confirm a payment for this registration. If you were charged, message <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> on Instagram and we’ll sort it out.</p>
+      <p class="lede">We couldn’t confirm a payment for this registration. If you were charged, email <CopyEmail /> and we’ll sort it out.</p>
       <p><a href="/classes">Back to classes</a></p>
     </section>
   )}

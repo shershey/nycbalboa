@@ -1,0 +1,114 @@
+---
+// The beginner class teachers: photo, short bio, videos. Words, photos and
+// video links live in src/content/teachers.md. Class listings link here by id
+// (Teachers tab of the classes sheet). In preview with the classes until the
+// bios are written.
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import { Content } from '../content/teachers.md';
+import { classesEnabled } from '../lib/classes/preview.js';
+
+if (!classesEnabled(Astro)) {
+  return new Response('Not found', { status: 404 });
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+<Layout title="Teachers | NYC Balboa">
+  <header>
+    <p class="eyebrow">Beginner Balboa 1 &amp; 2</p>
+    <h1>Meet the teachers</h1>
+    <p class="lede">Learn from competition-winning dancers with years of teaching experience.</p>
+  </header>
+  <div class="teachers"><Content /></div>
+  <p class="more"><a href="/classes">Classes and registration</a> · <a href="/curriculum">What each week covers</a></p>
+</Layout>
+
+<style>
+  .eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .teachers {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  .teachers :global(.teacher) {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.25rem;
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    scroll-margin-top: 6rem;
+  }
+
+  .teachers :global(.teacher:target) {
+    border-color: var(--burgundy);
+    box-shadow: inset 0 0 0 1px var(--burgundy);
+  }
+
+  .teachers :global(.teacher__photo) {
+    box-sizing: border-box;
+    width: 9rem;
+    height: 9rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+  }
+
+  .teachers :global(.teacher__photo--missing) {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    background: rgba(189, 145, 69, 0.15);
+    border: 1px dashed var(--border);
+  }
+
+  .teachers :global(.teacher h2) {
+    margin: 0 0 0.4rem;
+  }
+
+  .teachers :global(.teacher__videos) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .teachers :global(.teacher__videos iframe) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 0.3rem;
+  }
+
+  .teachers :global(.placeholder) {
+    margin: 0;
+    padding: 0.35rem 0.6rem;
+    color: #7a5a1f;
+    font-size: 0.9rem;
+    background: rgba(189, 145, 69, 0.15);
+    border-radius: 0.3rem;
+  }
+
+  .more {
+    margin-top: 2rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 560px) {
+    .teachers :global(.teacher) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
