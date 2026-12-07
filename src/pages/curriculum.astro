@@ -5,7 +5,7 @@
 export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
-import { Content } from '../content/curriculum.md';
+import { Content, frontmatter } from '../content/curriculum.md';
 import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 import { LEVELS, levelName, loadClasses, parseCurriculum, shortDay } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
@@ -28,6 +28,7 @@ const levels = LEVELS.map((level) => {
   return {
     level,
     name: levelName(level),
+    subtitle: frontmatter[`balboa${level}`] ?? '',
     weeks: curriculum[level].map((w) => ({ ...w, date: next?.weeks[w.week - 1] ? shortDay(next.weeks[w.week - 1].startsAt) : null })),
     next,
   };
@@ -45,6 +46,7 @@ const levels = LEVELS.map((level) => {
     {levels.map((l) => (
       <section aria-labelledby={`balboa-${l.level}`}>
         <h2 id={`balboa-${l.level}`}>{l.name}</h2>
+        {l.subtitle && <p class="subtitle">{l.subtitle}</p>}
         {l.next && (
           <p class="next">
             {l.next.running ? `Running now, week ${l.next.currentWeek} of ${l.next.weeks.length}.` : `Next series starts ${shortDay(l.next.firstClass)}.`}
@@ -94,6 +96,11 @@ const levels = LEVELS.map((level) => {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     gap: 1rem 2.5rem;
     margin-top: 1.5rem;
+  }
+
+  .subtitle {
+    margin: -0.25rem 0 0.5rem;
+    font-weight: 600;
   }
 
   .next {
