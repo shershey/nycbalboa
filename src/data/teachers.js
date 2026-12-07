@@ -40,7 +40,6 @@ export default [
     details: [
       "<p class=\"instructor-card__contact\"><a href=\"mailto:Mrs.Jen.Barnett@gmail.com\">Mrs.Jen.Barnett@gmail.com</a><br /><span class=\"instructor-card__contact-note\">Email and Facebook Messenger are equally good ways to reach Jennifer.</span></p>",
       "<p><strong>Her approach</strong><br /><em>Blending clear, practical advice with the creativity and improvisational spirit that make Balboa so enjoyable.</em></p>",
-      "<p><a href=\"https://rockininrhythm.com/\">Visit Jennifer’s website</a></p>",
     ],
     bio: { url: "https://rockininrhythm.com/about/", label: "Jen’s bio on rockininrhythm.com" },
     videos: [
@@ -111,7 +110,6 @@ export default [
     photo: "/images/shawn-hershey.jpg",
     alt: "Portrait of Shawn Hershey",
     details: [
-      "<p class=\"instructor-card__contact\"><strong>Contact</strong><br /><a href=\"https://shawnhershey.com/\">shawnhershey.com</a></p>",
       "<p><strong>Favorite Balboa song</strong><br /><a href=\"https://open.spotify.com/track/5kIzRLpwvnvxEOy23T87An?si=770f16bd566c42e5\"><em>“Roll ’em Pete”</em></a></p>",
       "<p><strong>His approach</strong><br /><em>“I love helping people of all levels learn to dance.”</em></p>",
     ],
