@@ -124,6 +124,8 @@ export function parseSettings(rows) {
       door: prices('price_series_door', [90, 120]),
     },
     bundlePrices: prices('price_bundle', [100, 150]),
+    // PROPOSED, not approved: a 1 + 2 bundle bought at the door.
+    doorBundlePrices: prices('price_bundle_door', [120, 180]),
     dropInPrices: { Student: num('price_dropin_student', 15), Regular: num('price_dropin_regular', 20) },
     seriesWeeks: Math.max(1, num('series_weeks', 6)),
     defaultCap: num('default_cap', 12),
