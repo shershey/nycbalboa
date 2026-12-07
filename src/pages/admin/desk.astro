@@ -77,12 +77,15 @@ const countLine = ROLES.map((role) => {
   return (role === 'Lead' ? 'Leads ' : 'Follows ') + here + ' of ' + all;
 }).join(' · ');
 
-// Door prices: the whole series, or one class (drop-in).
+// Door prices: the whole series, one class (drop-in), or for a Balboa 1 with a
+// Balboa 2 after it, the 1 + 2 bundle.
+const doorBundle = series?.bundle ?? null;
 const rateRows = series
   ? RATES.map((rate) => ({
       rate,
       series: settings.seriesPrices.door[rate],
       dropIn: settings.dropInPrices[rate],
+      bundle: doorBundle?.doorPrices[rate],
     }))
   : [];
 
@@ -174,8 +177,9 @@ const checked = params.get('checked');
             </fieldset>
             <fieldset>
               <legend>For</legend>
-              <div class="choices choices--two">
+              <div class={doorBundle ? 'choices choices--three' : 'choices choices--two'}>
                 <label class="choice"><input type="radio" name="type" id="door-type-series" value="Series" checked /><span>Whole series<em>{series.weeks.length} classes</em></span></label>
+                {doorBundle && <label class="choice"><input type="radio" name="type" id="door-type-bundle" value="Bundle" /><span>Balboa 1 + 2<em>+ Balboa 2 from {shortDay(doorBundle.partner.firstClass)}</em></span></label>}
                 <label class="choice"><input type="radio" name="type" id="door-type-dropin" value="Drop-in" /><span>Drop-in<em>Tonight only</em></span></label>
               </div>
             </fieldset>
@@ -184,8 +188,8 @@ const checked = params.get('checked');
               <div class="choices choices--two">
                 {rateRows.map((row) => (
                   <label class="choice">
-                    <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-series={row.series} data-dropin={row.dropIn} />
-                    <span>{row.rate}<em>{money(row.series)} series · {money(row.dropIn)} drop-in</em></span>
+                    <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-series={row.series} data-dropin={row.dropIn} data-bundle={row.bundle} />
+                    <span>{row.rate}<em>{money(row.series)} series{row.bundle != null && ` · ${money(row.bundle)} 1 + 2`} · {money(row.dropIn)} drop-in</em></span>
                   </label>
                 ))}
               </div>
@@ -200,7 +204,7 @@ const checked = params.get('checked');
             </fieldset>
             <label class="field">Amount paid
               <span class="amount-input"><span aria-hidden="true">$</span><input id="door-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required value={rateRows.find((r) => r.rate === 'Regular')?.series} /></span>
-              <small>The door price for the series or drop-in. Change it for a discount. Card payers: have them scan the QR code instead.</small>
+              <small>The door price for what they chose. Change it for a discount. Card payers: have them scan the QR code instead.</small>
             </label>
             <label class="field"><span>Notes <small>(optional)</small></span>
               <input id="door-notes" name="notes" autocomplete="off" />
@@ -249,8 +253,9 @@ const checked = params.get('checked');
     const target = event.target;
     if (!(target instanceof HTMLInputElement) || !['rate', 'type'].includes(target.name) || edited || !amount) return;
     const rate = form.querySelector<HTMLInputElement>('input[name="rate"]:checked');
-    const dropIn = form.querySelector<HTMLInputElement>('input[name="type"]:checked')?.value === 'Drop-in';
-    amount.value = (dropIn ? rate?.dataset.dropin : rate?.dataset.series) ?? amount.value;
+    const type = form.querySelector<HTMLInputElement>('input[name="type"]:checked')?.value;
+    const price = type === 'Drop-in' ? rate?.dataset.dropin : type === 'Bundle' ? rate?.dataset.bundle : rate?.dataset.series;
+    amount.value = price ?? amount.value;
   });
 </script>
 
@@ -532,6 +537,10 @@ const checked = params.get('checked');
 
   .choices--two {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .choices--three {
+    grid-template-columns: 1fr;
   }
 
   .choices--four {

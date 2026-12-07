@@ -1,5 +1,5 @@
 // POST from the organizer door page: adds a cash/Venmo/other sign-up (the whole
-// series, or a drop-in for one class) to the Registrations tab. Series sign-ups
+// series, the Balboa 1 + 2 bundle, or a drop-in for one class) to the Registrations tab. Series sign-ups
 // count toward Lead/Follow; drop-ins don't.
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
@@ -28,7 +28,7 @@ export async function POST(context) {
   const form = await request.formData();
   const field = (name) => String(form.get(name) || '').trim();
   const seriesKey = field('series');
-  const type = field('type') === 'Drop-in' ? 'Drop-in' : 'Series';
+  const type = ['Drop-in', 'Bundle'].includes(field('type')) ? field('type') : 'Series';
   const role = field('role');
   const rate = field('rate');
   const method = field('method');
@@ -42,9 +42,13 @@ export async function POST(context) {
 
   try {
     const classes = await loadClasses(env);
-    if (!doorSeries(classes).some((s) => s.key === seriesKey)) return back('problem=series');
+    const series = doorSeries(classes).find((s) => s.key === seriesKey);
+    if (!series) return back('problem=series');
+    const partnerKey = type === 'Bundle' ? series.bundle?.partnerKey : null;
+    if (type === 'Bundle' && !partnerKey) return back('problem=series');
     await addDoorRegistration(env, {
       seriesKey,
+      partnerKey,
       type,
       role,
       rate,

@@ -24,7 +24,7 @@ Yes, until the second class starts. The price is the same for the whole series.
 
 ### What's the Balboa 1 + 2 bundle?
 
-Sign up for Balboa 1 and the Balboa 2 right after it together, and pay less than for the two separately. The bundle is only sold in advance, before Balboa 1 starts.
+Sign up for Balboa 1 and the Balboa 2 right after it together, and pay less than for the two separately. Buy it online before Balboa 1 starts to get the best price.
 
 ### Can I drop in to a single class?
 
