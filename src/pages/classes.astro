@@ -10,6 +10,7 @@ import RoleMeters from '../components/classes/RoleMeters.astro';
 import AdminNav from '../components/admin/AdminNav.astro';
 import FinancialHelp from '../components/classes/FinancialHelp.astro';
 import { Content } from '../content/classes.md';
+import { Content as RolesHelp } from '../content/classes-roles.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
 import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
@@ -223,6 +224,10 @@ try {
                   </label>
                 ))}
               </div>
+              <details class="role-help">
+                <summary>Lead or follow? What’s the difference?</summary>
+                <div class="role-help__body"><RolesHelp /></div>
+              </details>
             </fieldset>
             <fieldset>
               <legend>Price</legend>
@@ -647,6 +652,27 @@ try {
 
   .choices--stacked .choice em {
     white-space: normal;
+  }
+
+  .role-help {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .role-help summary {
+    color: var(--burgundy);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .role-help__body {
+    padding: 0.5rem 0 0.2rem;
+    color: #4d4540;
+    line-height: 1.5;
+  }
+
+  .role-help__body :global(p) {
+    margin: 0 0 0.6rem;
   }
 
   .choice em {
