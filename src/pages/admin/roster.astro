@@ -61,7 +61,7 @@ const groups = [
   const people = paid.filter((r) => r.role === group.role).sort(byName).map(toRow);
   const spots = people.filter((r) => r.type !== 'Drop-in').length; // drop-ins don't take a spot
   const cap = series ? series.caps[group.role] : 0;
-  return { ...group, people, heading: `${group.title} · ${spots} of ${cap}` };
+  return { ...group, people, heading: `${group.title} · ${spots}/${cap}` };
 });
 const otherRoles = paid.filter((r) => r.role !== 'Lead' && r.role !== 'Follow').sort(byName).map(toRow);
 const total = paid.reduce((sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0), 0);

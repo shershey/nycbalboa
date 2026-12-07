@@ -16,7 +16,7 @@ export function sampleSheet(now = new Date()) {
     ['Drop-in, Student', 15, 'price_dropin_student'],
     ['Drop-in, Regular', 20, 'price_dropin_regular'],
     ['Classes per series', 6, 'series_weeks'],
-    ['', 12, 'default_cap'],
+    ['Cap per role (leads and follows each)', 12, 'default_cap'],
     ['', '7:00 PM', 'class_start'],
     ['', '8:00 PM', 'class_end'],
     ['', 1, 'advance_cutoff_hours'],
