@@ -1,18 +1,6 @@
 ---
-export const prerender = false;
-
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/events.md';
-import WorkshopCards from '../components/calendar/WorkshopCards.astro';
-import { getUpcomingWorkshops } from '../lib/google-calendar.js';
-import { sampleWorkshops } from '../lib/ysbd-sample.js';
-
-// Workshops come from the calendar feed on each request, so a new YSBD workshop
-// shows up the morning after the daily sync. Cached at the edge for 5 minutes.
-const demo = Astro.url.searchParams.get('demo') === 'workshops';
-const { workshops: live } = await getUpcomingWorkshops();
-const workshops = live.length === 0 && demo ? sampleWorkshops() : live;
-Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300');
 const BASE_URL = 'https://calendar.google.com/calendar/embed?src=cca341fd504d87e8bdc5d22fa803d7237b5d8ad34696729ca076f27f7c36881d%40group.calendar.google.com&ctz=America%2FNew_York';
 ---
 <Layout title="Events — NYC Balboa">
@@ -20,7 +8,6 @@ const BASE_URL = 'https://calendar.google.com/calendar/embed?src=cca341fd504d87e
   <div class="intro">
     <Content />
   </div>
-  <WorkshopCards workshops={workshops} />
   <div class="calendar-wrap">
     <iframe
       id="cal"

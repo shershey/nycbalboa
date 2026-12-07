@@ -3,14 +3,16 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
-import { CALENDAR_TIME_ZONE, getUpcomingEvents } from '../lib/google-calendar.js';
+import { CALENDAR_TIME_ZONE, getUpcomingEvents, ysbdSignups } from '../lib/google-calendar.js';
+import HomeYsbdCard from '../components/HomeYsbdCard.astro';
+import { sampleYsbd } from '../lib/ysbd-sample.js';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
 const showClasses = classesEnabled(Astro);
-const [{ events: upcomingEvents, error: calendarError }, classes] = await Promise.all([
-  getUpcomingEvents({ days: 7 }),
+const [{ events: calendarEvents, error: calendarError }, classes] = await Promise.all([
+  getUpcomingEvents({ days: 60 }),
   showClasses
     ? loadClasses(getEnv(Astro.locals), { cached: true })
         .catch((error) => {
@@ -19,6 +21,13 @@ const [{ events: upcomingEvents, error: calendarError }, classes] = await Promis
         })
     : null,
 ]);
+
+// The agenda shows the next 7 days; the YSBD card looks further ahead for anything
+// with a registration link. ?demo=ysbd shows example rows when there are none.
+const weekAhead = Date.now() + 7 * 86400000;
+const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
+const liveSignups = ysbdSignups(calendarEvents);
+const signups = liveSignups.length === 0 && Astro.url.searchParams.get('demo') === 'ysbd' ? sampleYsbd() : liveSignups;
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
@@ -93,6 +102,7 @@ const eventTime = (event) => {
     </div>
     <div class="home-main">
       {classes?.featured && <HomeClassCard classes={classes} />}
+      {signups.length > 0 && <HomeYsbdCard events={signups} />}
       {showClasses ? (
         // Classes preview: the class card above replaces homepage.md's first
         // paragraph (its "New to Balboa?" line). At launch, delete that paragraph.
@@ -139,11 +149,6 @@ const eventTime = (event) => {
                     <span aria-hidden="true">📍</span>
                     {event.location || 'Location to be announced'}
                   </p>
-                  {event.isWorkshop && event.signupUrl && (
-                    <a class="event-signup" href={event.signupUrl} target="_blank" rel="noopener">
-                      Sign up at YSBD <span aria-hidden="true">→</span>
-                    </a>
-                  )}
                 </div>
               </li>
             );
@@ -400,19 +405,6 @@ const eventTime = (event) => {
 
   .event-details {
     min-width: 0;
-  }
-
-  .event-signup {
-    display: inline-block;
-    margin-top: 0.5rem;
-    color: var(--burgundy);
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .event-signup:hover {
-    color: var(--burgundy-dark);
-    text-decoration: underline;
   }
 
   .event-time {

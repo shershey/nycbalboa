@@ -36,17 +36,15 @@ function decodeText(value = '') {
 // YSBD events are written by scripts/sync-calendar.mjs with a description like
 // "Balboa\nInstructor: Jen\n\n...\n\nRegister: https://...\n\nAuto-synced from
 // You Should Be Dancing". Pull out the sign-up link so the site can show a button.
-function readYsbd(title, rawDescription = '') {
+function readYsbd(rawDescription = '') {
   const lines = (rawDescription || '').split(/\\n/i).map(decodeText);
   const fromYsbd = lines.some((line) => /^Auto-synced from You Should Be Dancing/i.test(line));
-  if (!fromYsbd) return { fromYsbd: false, signupUrl: null, instructor: null, isWorkshop: false };
+  if (!fromYsbd) return { fromYsbd: false, signupUrl: null, instructor: null };
 
   const signupUrl = lines.find((line) => /^Register: https:\/\//i.test(line))?.slice('Register: '.length) || null;
   const instructor = lines.find((line) => /^Instructor: /i.test(line))?.slice('Instructor: '.length) || null;
-  // The feed doesn't say which YSBD widget an event came from, so go by the name for now.
-  const isWorkshop = /workshop|intensive|boot ?camp/i.test(`${title} ${lines[0] || ''}`);
 
-  return { fromYsbd, signupUrl, instructor, isWorkshop };
+  return { fromYsbd, signupUrl, instructor };
 }
 
 function timeZoneOffset(date, timeZone) {
@@ -145,14 +143,13 @@ function parseEvents(source) {
 
       if (!start || !end || status === 'CANCELLED') return null;
 
-      const title = decodeText(readProperty(block, 'SUMMARY')?.value) || 'Untitled event';
       return {
-        title,
+        title: decodeText(readProperty(block, 'SUMMARY')?.value) || 'Untitled event',
         location: decodeText(readProperty(block, 'LOCATION')?.value),
         start: start.date,
         end: end.date,
         allDay: start.allDay,
-        ...readYsbd(title, readProperty(block, 'DESCRIPTION')?.value),
+        ...readYsbd(readProperty(block, 'DESCRIPTION')?.value),
       };
     })
     .filter(Boolean);
@@ -208,13 +205,14 @@ export async function getUpcomingEvents({ limit, days } = {}) {
   }
 }
 
-// Upcoming YSBD workshops that have a sign-up link, for the calendar page.
-export async function getUpcomingWorkshops({ limit = 3, days = 90 } = {}) {
-  const { events, error } = await getUpcomingEvents({ days });
-  return {
-    workshops: events.filter((event) => event.isWorkshop && event.signupUrl).slice(0, limit),
-    error,
-  };
+// YSBD events with a registration link, for the homepage sign-up card. A weekly
+// class shows up once (its next date), so the card stays short.
+export function ysbdSignups(events, limit = 4) {
+  const seen = new Set();
+  return events
+    .filter((event) => event.fromYsbd && event.signupUrl)
+    .filter((event) => !seen.has(event.title) && seen.add(event.title))
+    .slice(0, limit);
 }
 
 export { CALENDAR_TIME_ZONE };
