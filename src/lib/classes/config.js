@@ -16,7 +16,7 @@ export const CLASSES_SHEET_ID = '1SxGUNjWTfXa_7cGr3zJkTCGtM9YzH0YaCGfet15gLgM';
 export const TIME_ZONE = 'America/New_York';
 
 export const ROLES = ['Lead', 'Follow'];
-export const RATES = ['Student', 'Regular', 'Benefactor'];
+export const RATES = ['Student', 'Regular'];
 
 // The one published contact address (Cloudflare Email Routing → the instructors'
 // Google Group). Every Contact link on the site is a mailto to it.

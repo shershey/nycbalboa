@@ -77,13 +77,12 @@ const countLine = ROLES.map((role) => {
   return (role === 'Lead' ? 'Leads ' : 'Follows ') + here + ' of ' + all;
 }).join(' · ');
 
-// Door prices: the whole series, or one class (drop-in). Benefactors have no
-// drop-in price of their own, so theirs starts at the Regular one.
+// Door prices: the whole series, or one class (drop-in).
 const rateRows = series
   ? RATES.map((rate) => ({
       rate,
       series: settings.seriesPrices.door[rate],
-      dropIn: settings.dropInPrices[rate] ?? settings.dropInPrices.Regular,
+      dropIn: settings.dropInPrices[rate],
     }))
   : [];
 
@@ -182,7 +181,7 @@ const checked = params.get('checked');
             </fieldset>
             <fieldset>
               <legend>Price</legend>
-              <div class="choices">
+              <div class="choices choices--two">
                 {rateRows.map((row) => (
                   <label class="choice">
                     <input type="radio" name="rate" id={'door-rate-' + row.rate} value={row.rate} checked={row.rate === 'Regular'} data-series={row.series} data-dropin={row.dropIn} />
@@ -201,7 +200,7 @@ const checked = params.get('checked');
             </fieldset>
             <label class="field">Amount paid
               <span class="amount-input"><span aria-hidden="true">$</span><input id="door-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" required value={rateRows.find((r) => r.rate === 'Regular')?.series} /></span>
-              <small>The door price for the series or drop-in. Change it for a discount or a benefactor’s amount. Card payers: have them scan the QR code instead.</small>
+              <small>The door price for the series or drop-in. Change it for a discount. Card payers: have them scan the QR code instead.</small>
             </label>
             <label class="field"><span>Notes <small>(optional)</small></span>
               <input id="door-notes" name="notes" autocomplete="off" />

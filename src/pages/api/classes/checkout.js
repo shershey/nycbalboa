@@ -4,7 +4,7 @@
 // after it, advance only).
 
 import { RATES, ROLES } from '../../../lib/classes/config.js';
-import { loadClasses, parseBenefactorAmount, shortDay } from '../../../lib/classes/model.js';
+import { loadClasses, shortDay } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { createCheckoutSession, StripeNotConfiguredError } from '../../../lib/stripe.js';
 
@@ -41,13 +41,7 @@ export async function POST(context) {
   const spotsLeft = bundle ? bundle.spotsLeft : series.spotsLeft;
   if (spotsLeft[role] <= 0) return back(`full-${role.toLowerCase()}`);
 
-  // Benefactors choose their own total, at least the Benefactor price.
-  const prices = bundle ? bundle.prices : series.prices;
-  let total = prices[rate];
-  if (rate === 'Benefactor') {
-    total = parseBenefactorAmount(form.get('benefactor_amount'), bundle ? bundle.benefactor : series.benefactor);
-    if (total === null) return back('benefactor-amount');
-  }
+  const total = (bundle ? bundle.prices : series.prices)[rate];
 
   const origin = new URL(request.url).origin;
   const description = bundle

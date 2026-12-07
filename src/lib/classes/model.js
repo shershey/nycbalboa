@@ -76,13 +76,6 @@ export function pairOrderer(random = Math.random) {
   };
 }
 
-// Whole-dollar benefactor amount per class, or null if it's missing or out of
-// range. max: null means no maximum.
-export function parseBenefactorAmount(value, { min, max }) {
-  const amount = Number(String(value ?? '').trim().replace(/^\$/, ''));
-  return Number.isInteger(amount) && amount >= min && (max === null || amount <= max) ? amount : null;
-}
-
 export const money = (amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
 // "7–8pm", or "11am–12:30pm" when the halves of the day differ.
@@ -127,14 +120,11 @@ export function parseSettings(rows) {
     Object.fromEntries(RATES.map((rate, i) => [rate, num(`${prefix}_${rate.toLowerCase()}`, fallbacks[i])]));
   return {
     seriesPrices: {
-      advance: prices('price_series_advance', [60, 90, 180]),
-      door: prices('price_series_door', [90, 120, 180]),
+      advance: prices('price_series_advance', [60, 90]),
+      door: prices('price_series_door', [90, 120]),
     },
-    bundlePrices: prices('price_bundle', [100, 150, 300]),
+    bundlePrices: prices('price_bundle', [100, 150]),
     dropInPrices: { Student: num('price_dropin_student', 15), Regular: num('price_dropin_regular', 20) },
-    // Benefactors pick their own total: at least the Benefactor price, and at
-    // most this (blank = no maximum).
-    benefactorMax: num('benefactor_max', null),
     // Anything but "Final" shows a "proposed prices" note in the preview.
     pricesFinal: text(byKey.prices_status).toLowerCase() === 'final',
     seriesWeeks: Math.max(1, num('series_weeks', 6)),
@@ -319,7 +309,6 @@ export function buildClasses(
         isOpen: status === 'Open' && now < registrationClosesAt,
         pricing,
         prices,
-        benefactor: { min: prices.Benefactor, max: settings.benefactorMax === null ? null : Math.max(prices.Benefactor, settings.benefactorMax) },
         bundle: null, // filled in below for a Balboa 1 that has a Balboa 2 after it
       };
     })
@@ -339,7 +328,6 @@ export function buildClasses(
       partner,
       prices: settings.bundlePrices,
       separate,
-      benefactor: { min: settings.bundlePrices.Benefactor, max: null },
       available: s.isOpen && s.pricing === 'advance' && partner.status === 'Open',
       spotsLeft,
     };

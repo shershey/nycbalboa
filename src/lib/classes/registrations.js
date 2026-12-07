@@ -59,7 +59,6 @@ export async function recordStripeRegistration(env, session) {
   const total = (session.amount_total ?? 0) / 100;
   const keys = bundle ? [meta.series, meta.bundle_with] : [meta.series];
   const amounts = bundle ? [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100] : [total];
-  const benefactorNote = meta.rate === 'Benefactor' && meta.amount ? `Benefactor: $${meta.amount}.` : '';
 
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? `Balboa 1 + 2 bundle (${i + 1} of 2), $${total} in all.` : '';
@@ -76,7 +75,7 @@ export async function recordStripeRegistration(env, session) {
       paymentId,
       session.livemode ? 'live' : 'test',
       'Paid',
-      [bundleNote, benefactorNote].filter(Boolean).join(' '),
+      bundleNote,
       '',
       '',
       '',

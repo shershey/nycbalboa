@@ -65,15 +65,9 @@ const problems = {
   'stripe-not-set-up': 'Online payment isn’t set up yet (no Stripe key on this site).',
   unavailable: 'The class schedule is temporarily unavailable. Please try again in a minute.',
   'waitlist-form': 'Please enter your name and email to join the waitlist.',
-  'benefactor-amount': 'Please enter a whole-dollar benefactor amount within the range shown.',
 };
 const problem = problems[params.get('problem') ?? ''];
 
-// Benefactor is a sliding scale: "$180+" (no maximum) or "$180–$300".
-const shortRange = (range) => (range.max === null ? `${money(range.min)}+` : `${money(range.min)}–${money(range.max)}`);
-const benefactorRangeText = (range) =>
-  range.max === null ? `of ${money(range.min)} or more` : `from ${money(range.min)} to ${money(range.max)}`;
-const priceText = (prices, range, rate) => (rate === 'Benefactor' ? shortRange(range) : money(prices[rate]));
 const waitlisted = params.get('waitlisted');
 const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 const regularSaving = bundle ? bundle.separate.Regular - bundle.prices.Regular : 0;
@@ -86,7 +80,6 @@ const options = series
         label: `${series.name} only`,
         note: `${series.weeks.length} classes · ${series.pricing === 'door' ? 'door price' : 'in advance'}`,
         prices: series.prices,
-        benefactor: series.benefactor,
         spotsLeft: series.spotsLeft,
       },
       ...(bundle
@@ -96,7 +89,6 @@ const options = series
               label: 'Balboa 1 + 2 bundle',
               note: `${series.weeks.length + bundle.partner.weeks.length} classes · Balboa 2 starts ${shortDay(bundle.partner.firstClass)}`,
               prices: bundle.prices,
-              benefactor: bundle.benefactor,
               spotsLeft: bundle.spotsLeft,
             },
           ]
@@ -206,7 +198,7 @@ try {
                 <div class="choices">
                   {options.map((o) => (
                     <label class="choice">
-                      <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, benefactor: o.benefactor, spotsLeft: o.spotsLeft })} />
+                      <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, spotsLeft: o.spotsLeft })} />
                       <span>{o.label}<em>{o.note}</em></span>
                     </label>
                   ))}
@@ -230,22 +222,14 @@ try {
             </fieldset>
             <fieldset>
               <legend>Price</legend>
-              <div class="choices">
+              <div class="choices choices--two">
                 {RATES.map((rate) => (
                   <label class="choice">
                     <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} />
-                    <span>{rate}<em data-rate-price={rate}>{priceText(chosen.prices, chosen.benefactor, rate)}</em></span>
+                    <span>{rate}<em data-rate-price={rate}>{money(chosen.prices[rate])}</em></span>
                   </label>
                 ))}
               </div>
-              <label class="field benefactor-amount" data-benefactor-field hidden>
-                Your amount
-                <span class="amount-input">
-                  <span aria-hidden="true">$</span>
-                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={chosen.benefactor.min} max={chosen.benefactor.max ?? undefined} value={chosen.benefactor.min} />
-                </span>
-                <small data-benefactor-help>Any whole-dollar amount {benefactorRangeText(chosen.benefactor)}. Thank you for helping keep student prices low.</small>
-              </label>
             </fieldset>
             <div class="total">
               <span>Total</span>
@@ -294,16 +278,16 @@ try {
             {RATES.map((rate) => (
               <tr>
                 <th scope="row">{rate}</th>
-                <td>{rate === 'Benefactor' ? `${money(settings.seriesPrices.advance.Benefactor)}+` : money(settings.seriesPrices.advance[rate])}</td>
-                <td>{rate === 'Benefactor' ? `${money(settings.seriesPrices.door.Benefactor)}+` : money(settings.seriesPrices.door[rate])}</td>
-                <td>{rate === 'Benefactor' ? `${money(settings.bundlePrices.Benefactor)}+` : money(settings.bundlePrices[rate])}</td>
-                <td>{settings.dropInPrices[rate] !== undefined ? money(settings.dropInPrices[rate]) : '—'}</td>
+                <td>{money(settings.seriesPrices.advance[rate])}</td>
+                <td>{money(settings.seriesPrices.door[rate])}</td>
+                <td>{money(settings.bundlePrices[rate])}</td>
+                <td>{money(settings.dropInPrices[rate])}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. The bundle is only sold in advance. Drop-ins pay at the door. Benefactors choose their own amount, which helps keep student prices low.</p>
+      <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. The bundle is only sold in advance. Drop-ins pay at the door.</p>
       <FinancialHelp />
     </section>
   )}
@@ -322,9 +306,6 @@ try {
     const optionInput = form.querySelector('input[name="option"]:checked');
     const rate = form.querySelector('input[name="rate"]:checked');
     const total = form.querySelector('[data-total-display]');
-    const field = form.querySelector('[data-benefactor-field]');
-    const amount = form.querySelector('input[name="benefactor_amount"]');
-    const help = form.querySelector('[data-benefactor-help]');
     if (!(rate instanceof HTMLInputElement) || !total) return;
 
     // Switching between one series and the bundle changes prices and spots.
@@ -332,9 +313,7 @@ try {
       const o = JSON.parse(optionInput.dataset.option);
       form.querySelectorAll<HTMLElement>('[data-rate-price]').forEach((el) => {
         const r = el.dataset.ratePrice!;
-        el.textContent = r === 'Benefactor'
-          ? (o.benefactor.max === null ? `${money(o.benefactor.min)}+` : `${money(o.benefactor.min)}–${money(o.benefactor.max)}`)
-          : money(o.prices[r]);
+        el.textContent = money(o.prices[r]);
       });
       form.querySelectorAll<HTMLInputElement>('input[data-role]').forEach((input) => {
         const left = o.spotsLeft[input.value];
@@ -342,24 +321,10 @@ try {
         const spots = input.parentElement?.querySelector('[data-spots]');
         if (spots) spots.textContent = left === 0 ? 'Full' : `${left} left`;
       });
-      if (amount instanceof HTMLInputElement && amount.min !== String(o.benefactor.min)) {
-        amount.min = String(o.benefactor.min);
-        amount.value = String(o.benefactor.min);
-        if (o.benefactor.max === null) amount.removeAttribute('max');
-        else amount.max = String(o.benefactor.max);
-        if (help) help.textContent = `Any whole-dollar amount ${o.benefactor.max === null ? `of ${money(o.benefactor.min)} or more` : `from ${money(o.benefactor.min)} to ${money(o.benefactor.max)}`}. Thank you for helping keep student prices low.`;
-      }
     }
 
-    const isBenefactor = rate.value === 'Benefactor';
-    if (field instanceof HTMLElement) field.hidden = !isBenefactor;
-    if (isBenefactor && amount instanceof HTMLInputElement) {
-      const value = Number(amount.value);
-      total.textContent = amount.checkValidity() && Number.isInteger(value) && amount.value !== '' ? money(value) : '—';
-    } else {
-      const priceEl = form.querySelector<HTMLElement>(`[data-rate-price="${rate.value}"]`);
-      total.textContent = priceEl?.textContent ?? '';
-    }
+    const priceEl = form.querySelector<HTMLElement>(`[data-rate-price="${rate.value}"]`);
+    total.textContent = priceEl?.textContent ?? '';
   };
   form?.addEventListener('change', update);
   form?.addEventListener('input', update);
@@ -596,25 +561,6 @@ try {
     background: #fff;
     border: 1px solid var(--border);
     border-radius: 0.3rem;
-  }
-
-  .benefactor-amount {
-    margin-top: 0.75rem;
-    padding: 0.8rem;
-    background: rgba(189, 145, 69, 0.1);
-    border: 1px solid rgba(189, 145, 69, 0.35);
-    border-radius: 0.3rem;
-  }
-
-  .benefactor-amount[hidden] {
-    display: none;
-  }
-
-  .benefactor-amount small {
-    color: var(--muted);
-    font-size: 0.82rem;
-    font-weight: 400;
-    line-height: 1.45;
   }
 
   .amount-input {
