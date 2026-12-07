@@ -9,7 +9,7 @@ import Layout from '../layouts/Layout.astro';
 import RoleMeters from '../components/classes/RoleMeters.astro';
 import AdminNav from '../components/admin/AdminNav.astro';
 import FinancialHelp from '../components/classes/FinancialHelp.astro';
-import PricesPrototype from '../components/classes/PricesPrototype.astro';
+import PriceCards from '../components/classes/PriceCards.astro';
 import { Content } from '../content/classes.md';
 import { Content as RolesHelp } from '../content/classes-roles.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
@@ -41,7 +41,6 @@ const series = classes?.openSeries.find((s) => s.key === params.get('series')) ?
 const settings = classes?.settings;
 const firstWeek = series?.weeks[0];
 const bundle = series?.bundle?.available ? series.bundle : null;
-const pricesVariant = ['cards', 'table', 'menu'].includes(params.get('prices') ?? '') ? params.get('prices') : 'cards';
 const option = bundle && params.get('option') !== 'series' ? 'bundle' : 'series';
 const fullRoles = series ? ROLES.filter((role) => series.spotsLeft[role] <= 0) : [];
 const defaultRole = series ? ROLES.find((role) => series.spotsLeft[role] > 0 || bundle?.spotsLeft[role] > 0) : null;
@@ -60,7 +59,7 @@ const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
 const problems = {
   choose: 'Please choose lead or follow, and a price.',
   closed: 'Registration for that series has closed. Here’s the next one.',
-  'bundle-closed': 'The Balboa 1 + 2 bundle is only sold in advance, and it’s no longer available for this series.',
+  'bundle-closed': 'The online Balboa 1 + 2 bundle closes when Balboa 1 starts, so it’s no longer available for this series.',
   'full-lead': 'Sorry, the last lead spot just filled.',
   'full-follow': 'Sorry, the last follow spot just filled.',
   canceled: 'Checkout canceled. You haven’t been charged.',
@@ -211,7 +210,7 @@ try {
                   ))}
                 </div>
                 {bundle && regularSaving > 0 && (
-                  <p class="fine">The bundle is {money(bundle.prices.Regular)} at the Regular rate instead of {money(bundle.separate.Regular)} for the two series separately. It’s only sold in advance.</p>
+                  <p class="fine">The bundle is {money(bundle.prices.Regular)} at the Regular rate instead of {money(bundle.separate.Regular)} for the two series separately.</p>
                 )}
               </fieldset>
             )}
@@ -281,8 +280,8 @@ try {
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
       <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
-      <p class="pp-switch">Prototype: {['cards', 'table', 'menu'].map((v, i) => <a href={`?prices=${v}#prices`} aria-current={v === pricesVariant ? 'true' : undefined}>{'ABC'[i]}: {v}</a>)}</p>
-      <PricesPrototype settings={settings} variant={pricesVariant} />
+      <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot: each series takes {settings.defaultCap} leads and {settings.defaultCap} follows.</p>
+      <PriceCards settings={settings} />
       <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. Drop-ins pay at the door.</p>
       <FinancialHelp />
     </section>
@@ -792,44 +791,11 @@ try {
     font-variant-numeric: tabular-nums;
   }
 
-  .pp-switch { display: flex; gap: 0.75rem; font-size: 0.85rem; }
-  .pp-switch a[aria-current] { font-weight: 700; text-decoration: none; }
-
-  .table-wrap {
-    margin-top: 1rem;
-    overflow-x: auto;
-  }
-
-  .prices {
-    width: 100%;
-    min-width: 22rem;
+  .online-nudge {
     max-width: 40rem;
-    font-variant-numeric: tabular-nums;
+    padding: 0.7rem 0.9rem;
     background: var(--paper-light);
-    border: 1px solid var(--border);
-    border-collapse: collapse;
-  }
-
-  .prices th,
-  .prices td {
-    padding: 0.6rem 0.9rem;
-    text-align: right;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .prices th:first-child {
-    text-align: left;
-  }
-
-  .prices thead th {
-    color: var(--sage);
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .prices tbody tr:last-child > * {
-    border-bottom: 0;
+    border-left: 3px solid var(--burgundy);
   }
 
   .classes-copy :global(details) {
