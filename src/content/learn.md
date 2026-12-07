@@ -4,7 +4,6 @@
 
 - [Rafal Pustelny](https://www.youshouldbedancing.nyc/rafal-pustelny)
 - [Yurina Shin](https://www.youshouldbedancing.nyc/yurina-shin)
-- Michael Tan
 
 ## Lindy Hop Studios
 

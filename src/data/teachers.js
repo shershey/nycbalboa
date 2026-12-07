@@ -52,10 +52,10 @@ export default [
   },
   {
     id: "michael",
-    name: "Michael",
+    name: "Michael Tan",
     url: null,
     photo: "https://f3f2ae0c45.clvaw-cdnwnd.com/c1dd6aa905024762f4f0a63bbccbc625/200000239-bf3cbbf3cd/NM_BalLove002.jpeg?ph=f3f2ae0c45",
-    alt: "Natasha Shevchenko and Michael dancing Balboa",
+    alt: "Natasha Shevchenko and Michael Tan dancing Balboa",
     details: [
     ],
     bio: { url: "https://www.comearound-balboaweekend.hu/en/teachers/", label: "Natasha and Michael’s bio on Come Around Balboa Weekend" },
@@ -64,7 +64,7 @@ export default [
       { id: "V9-1FuPzJR8", title: "SBW 2025 Advanced Strictly final: Michael Tan and Natasha Shevchenko" },
     ],
     classes: true,
-    privates: false,
+    privates: true,
   },
   {
     id: "natasha-shevchenko",
