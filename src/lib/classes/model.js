@@ -1,5 +1,5 @@
 // Turns the "NYC Balboa Beginner Classes" sheet into the class schedule the site
-// shows: which month is open, who teaches each week, prices, and spots left.
+// shows: which Balboa 1 / Balboa 2 series are open, who teaches each week, prices, and spots left.
 // buildClasses() is pure (easy to test); loadClasses() reads the sheet.
 
 import { batchGet } from '../google-sheets.js';
@@ -7,12 +7,8 @@ import { stripeMode } from '../stripe.js';
 import { CLASSES_SHEET_ID, RATES, ROLES, TIME_ZONE } from './config.js';
 
 const SHEETS_EPOCH = Date.UTC(1899, 11, 30);
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
-export const SHEET_RANGES = ['Settings!A2:C', 'Months!A2:F', 'Weeks!A2:G', 'Teachers!A2:D', 'Registrations!A2:L'];
+export const SHEET_RANGES = ['Settings!A2:C', 'Series!A2:G', 'Weeks!A2:G', 'Teachers!A2:D', 'Registrations!A2:Q', 'Curriculum!A2:D'];
 
 // ── dates ───────────────────────────────────────────────────────────────────
 
@@ -97,8 +93,7 @@ export function timeRange(start, end) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const monthKey = ({ year, month }) => `${year}-${pad(month)}`;
-const isoDate = ({ year, month, day }) => `${year}-${pad(month)}-${pad(day)}`;
+export const isoDate = ({ year, month, day }) => `${year}-${pad(month)}-${pad(day)}`;
 
 // "7:00 PM" (text) or 0.7916 (a time-formatted cell) → { hour, minute }
 export function parseTime(value, fallback) {
@@ -120,56 +115,79 @@ export function parseTime(value, fallback) {
 const toNumber = (value, fallback) => (value === '' || value === undefined || value === null || isNaN(Number(value)) ? fallback : Number(value));
 const text = (value) => String(value ?? '').trim();
 
+export const LEVELS = [1, 2];
+export const levelName = (level) => `Balboa ${level}`;
+
+// Prices are for a whole series (or the 1 + 2 bundle), from the Settings tab.
+// The numbers below are only fallbacks for a missing row; the sheet wins.
 export function parseSettings(rows) {
   const byKey = Object.fromEntries(rows.filter((row) => text(row[2])).map((row) => [text(row[2]), row[1]]));
-  const rate = (key, fallback) => toNumber(byKey[key], fallback);
+  const num = (key, fallback) => toNumber(byKey[key], fallback);
+  const prices = (prefix, fallbacks) =>
+    Object.fromEntries(RATES.map((rate, i) => [rate, num(`${prefix}_${rate.toLowerCase()}`, fallbacks[i])]));
   return {
-    rates: {
-      advance: {
-        Student: rate('rate_student_advance', 10),
-        Regular: rate('rate_regular_advance', 15),
-        Benefactor: rate('rate_benefactor_advance', 30),
-      },
-      door: {
-        Student: rate('rate_student_door', 12),
-        Regular: rate('rate_regular_door', 18),
-        Benefactor: rate('rate_benefactor_door', 30),
-      },
+    seriesPrices: {
+      advance: prices('price_series_advance', [60, 90, 180]),
+      door: prices('price_series_door', [90, 120, 180]),
     },
-    // Benefactors pick their own amount per class within these ranges.
-    // A blank maximum means no maximum (null).
-    benefactorRange: {
-      advance: { min: rate('benefactor_min_advance', 21), max: rate('benefactor_max_advance', null) },
-      door: { min: rate('benefactor_min_door', 21), max: rate('benefactor_max_door', null) },
-    },
-    defaultCap: rate('default_cap', 12),
+    bundlePrices: prices('price_bundle', [100, 150, 300]),
+    dropInPrices: { Student: num('price_dropin_student', 15), Regular: num('price_dropin_regular', 20) },
+    // Benefactors pick their own total: at least the Benefactor price, and at
+    // most this (blank = no maximum).
+    benefactorMax: num('benefactor_max', null),
+    // Anything but "Final" shows a "proposed prices" note in the preview.
+    pricesFinal: text(byKey.prices_status).toLowerCase() === 'final',
+    seriesWeeks: Math.max(1, num('series_weeks', 6)),
+    defaultCap: num('default_cap', 12),
     classStart: parseTime(byKey.class_start, { hour: 19, minute: 0 }),
     classEnd: parseTime(byKey.class_end, { hour: 20, minute: 0 }),
-    advanceCutoffHours: rate('advance_cutoff_hours', 1),
-    lastRegistrationWeek: Math.max(1, rate('last_registration_week', 2)),
+    advanceCutoffHours: num('advance_cutoff_hours', 1),
+    lastRegistrationWeek: Math.max(1, num('last_registration_week', 2)),
     venue: text(byKey.venue) || 'Venue to be announced',
   };
 }
 
+// Teachers tab: name, anchor on the Teachers page.
 function parseTeachers(rows) {
   return new Map(
     rows
       .filter((row) => text(row[0]))
       .map((row) => {
         const anchor = text(row[1]);
-        return [text(row[0]), { name: text(row[0]), href: anchor ? `/learn#${anchor}` : null }];
+        return [text(row[0]), { name: text(row[0]), href: anchor ? `/teachers#${anchor}` : null }];
       })
   );
 }
 
+// Curriculum tab: level, week, topic, details. Missing topics read "Topic TBD".
+export const TOPIC_TBD = 'Topic TBD';
+export function parseCurriculum(rows, weeks = 6) {
+  const curriculum = {};
+  for (const level of LEVELS) {
+    curriculum[level] = Array.from({ length: weeks }, (_, i) => ({ week: i + 1, topic: TOPIC_TBD, details: '', tbd: true }));
+  }
+  for (const row of rows) {
+    const level = toNumber(String(row[0] ?? '').replace(/\D/g, ''), null);
+    const week = toNumber(row[1], null);
+    const topic = text(row[2]);
+    if (!curriculum[level] || !Number.isInteger(week) || week < 1 || week > weeks || !topic) continue;
+    curriculum[level][week - 1] = { week, topic, details: text(row[3]), tbd: /^\[?topic tbd\]?$/i.test(topic) };
+  }
+  return curriculum;
+}
+
+// Registrations: column B is the series' start date, Q the type ("Series",
+// "Bundle" or "Drop-in"; blank = Series). Drop-ins don't take a spot.
+export const REGISTRATION_TYPES = ['Series', 'Bundle', 'Drop-in'];
 function countRegistrations(rows, mode) {
-  const counts = new Map(); // monthKey → { Lead, Follow }
+  const counts = new Map(); // seriesKey → { Lead, Follow }
   for (const row of rows) {
     if (typeof row[1] !== 'number') continue;
     if (text(row[11]) !== 'Paid' || text(row[10]).toLowerCase() !== mode) continue;
+    if (text(row[16]) === 'Drop-in') continue;
     const role = text(row[2]);
     if (!ROLES.includes(role)) continue;
-    const key = monthKey(serialToParts(row[1]));
+    const key = isoDate(serialToParts(row[1]));
     const entry = counts.get(key) || { Lead: 0, Follow: 0 };
     entry[role] += 1;
     counts.set(key, entry);
@@ -177,84 +195,172 @@ function countRegistrations(rows, mode) {
   return counts;
 }
 
+// "12/24/2026, 12/31/2026" (or a single date cell) → Set of ISO dates.
+function parseSkipped(value) {
+  if (typeof value === 'number') return new Set([isoDate(serialToParts(value))]);
+  const dates = new Set();
+  for (const part of String(value ?? '').split(/[,;\n]+/)) {
+    const m = part.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/) || part.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) continue;
+    const [y, mo, d] = part.includes('-') ? [+m[1], +m[2], +m[3]] : [+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[1], +m[2]];
+    dates.add(isoDate({ year: y, month: mo, day: d }));
+  }
+  return dates;
+}
+
+const addDays = ({ year, month, day }, days) => {
+  const d = new Date(Date.UTC(year, month - 1, day + days));
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+};
+
 // ── the schedule ────────────────────────────────────────────────────────────
 
-export function buildClasses([settingsRows, monthRows, weekRows, teacherRows, registrationRows], { now = new Date(), mode = 'test' } = {}) {
+// Sheet tabs → series. Series tab columns: start date (first class), level
+// (1 or 2), status (Open / Hidden / Cancelled), lead cap, follow cap, skipped
+// dates, notes. A series has `seriesWeeks` weekly classes from its start date;
+// a skipped date (in the Series row, or a Weeks row with Cancelled ticked)
+// pushes the end a week later.
+export function buildClasses(
+  [settingsRows, seriesRows, weekRows, teacherRows, registrationRows, curriculumRows = []],
+  { now = new Date(), mode = 'test' } = {}
+) {
   const settings = parseSettings(settingsRows);
   const teachers = parseTeachers(teacherRows);
   const counts = countRegistrations(registrationRows, mode);
+  const curriculum = parseCurriculum(curriculumRows, settings.seriesWeeks);
 
-  const weeksByMonth = new Map();
+  const weekByDate = new Map(); // ISO date → { teachers, cancelled }
   for (const row of weekRows) {
-    if (typeof row[0] !== 'number' || row[5] === true) continue; // no date, or cancelled
-    const day = serialToParts(row[0]);
+    if (typeof row[0] !== 'number') continue;
     const names = [text(row[3]), text(row[4])].filter(Boolean);
-    const week = {
-      date: isoDate(day),
-      startsAt: zonedTime({ ...day, ...settings.classStart }),
-      endsAt: zonedTime({ ...day, ...settings.classEnd }),
+    weekByDate.set(isoDate(serialToParts(row[0])), {
+      cancelled: row[5] === true,
       teachers: names.map((name) => teachers.get(name) || { name, href: null }),
-    };
-    const key = monthKey(day);
-    weeksByMonth.set(key, [...(weeksByMonth.get(key) || []), week]);
+    });
   }
 
-  const months = monthRows
-    .filter((row) => typeof row[0] === 'number' && text(row[2]) !== 'Hidden')
+  const todayIso = (() => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(now)
+        .map(({ type, value }) => [type, value])
+    );
+    return `${p.year}-${p.month}-${p.day}`;
+  })();
+
+  const allSeries = seriesRows
+    .filter((row) => typeof row[0] === 'number' && LEVELS.includes(toNumber(String(row[1] ?? '').replace(/\D/g, ''), null)))
     .map((row) => {
-      const parts = serialToParts(row[0]);
-      const key = monthKey(parts);
-      const weeks = (weeksByMonth.get(key) || []).sort((a, b) => a.startsAt - b.startsAt);
+      const start = serialToParts(row[0]);
+      const key = isoDate(start);
+      const level = toNumber(String(row[1]).replace(/\D/g, ''), 1);
       const status = text(row[2]) || 'Open';
+      const skipped = parseSkipped(row[5]);
+
+      const weeks = [];
+      const skippedDates = [];
+      for (let i = 0; weeks.length < settings.seriesWeeks && i < settings.seriesWeeks + 26; i++) {
+        const day = addDays(start, i * 7);
+        const date = isoDate(day);
+        const info = weekByDate.get(date);
+        if (skipped.has(date) || info?.cancelled) {
+          skippedDates.push(zonedTime({ ...day, hour: 12 }));
+          continue;
+        }
+        const lesson = curriculum[level][weeks.length];
+        weeks.push({
+          number: weeks.length + 1,
+          date,
+          startsAt: zonedTime({ ...day, ...settings.classStart }),
+          endsAt: zonedTime({ ...day, ...settings.classEnd }),
+          teachers: info?.teachers ?? [],
+          topic: lesson.topic,
+          topicTbd: lesson.tbd,
+        });
+      }
+
       const caps = { Lead: toNumber(row[3], settings.defaultCap), Follow: toNumber(row[4], settings.defaultCap) };
       const registered = counts.get(key) || { Lead: 0, Follow: 0 };
       const spotsLeft = { Lead: Math.max(0, caps.Lead - registered.Lead), Follow: Math.max(0, caps.Follow - registered.Follow) };
 
-      const firstClass = weeks[0]?.startsAt ?? null;
+      const firstClass = weeks[0].startsAt;
+      const lastClass = weeks[weeks.length - 1];
       const closingWeek = weeks[Math.min(settings.lastRegistrationWeek, weeks.length) - 1];
-      const registrationClosesAt = closingWeek?.startsAt ?? null;
-      const advanceEndsAt = firstClass ? new Date(firstClass.getTime() - settings.advanceCutoffHours * 3_600_000) : null;
-      const pricing = advanceEndsAt && now >= advanceEndsAt ? 'door' : 'advance';
-      const weeklyRates = settings.rates[pricing];
-      const range = settings.benefactorRange[pricing];
-      const max = range.max === null ? null : Math.max(range.min, range.max);
-      const benefactor = {
-        min: range.min,
-        max,
-        // The Benefactor rate is where the amount box starts, kept inside the range.
-        default: Math.min(Math.max(weeklyRates.Benefactor, range.min), max ?? Infinity),
-      };
-      const totals = Object.fromEntries(
-        RATES.map((rate) => [rate, (rate === 'Benefactor' ? benefactor.default : weeklyRates[rate]) * weeks.length])
-      );
+      const registrationClosesAt = closingWeek.startsAt;
+      const advanceEndsAt = new Date(firstClass.getTime() - settings.advanceCutoffHours * 3_600_000);
+      const pricing = now >= advanceEndsAt ? 'door' : 'advance';
+      const prices = settings.seriesPrices[pricing];
+      // Which week is on now: how many class days have come (null before the
+      // first class day and after the last).
+      const running = weeks[0].date <= todayIso && todayIso <= lastClass.date;
+      const currentWeek = running ? weeks.filter((w) => w.date <= todayIso).length : null;
 
       return {
         key,
-        name: MONTH_NAMES[parts.month - 1],
-        year: parts.year,
-        label: `${MONTH_NAMES[parts.month - 1]} ${parts.year}`,
-        firstOfMonth: `${parts.month}/1/${parts.year}`,
-        className: text(row[1]) || 'Balboa',
+        level,
+        name: levelName(level),
+        title: `Beginner ${levelName(level)}`,
+        label: `Beginner ${levelName(level)} · from ${formatDate(firstClass, { month: 'short', day: 'numeric' })}`,
         status,
+        notes: text(row[6]),
         weeks,
+        skippedDates,
         caps,
         registered,
         spotsLeft,
         firstClass,
+        lastClassEndsAt: lastClass.endsAt,
         advanceEndsAt,
         registrationClosesAt,
-        started: Boolean(firstClass && now >= firstClass),
-        isOpen: status === 'Open' && weeks.length > 0 && now < registrationClosesAt,
+        started: now >= firstClass,
+        over: now >= lastClass.endsAt,
+        running,
+        currentWeek,
+        isOpen: status === 'Open' && now < registrationClosesAt,
         pricing,
-        weeklyRates,
-        totals,
-        benefactor,
+        prices,
+        benefactor: { min: prices.Benefactor, max: settings.benefactorMax === null ? null : Math.max(prices.Benefactor, settings.benefactorMax) },
+        bundle: null, // filled in below for a Balboa 1 that has a Balboa 2 after it
       };
     })
+    .filter((s) => s.status !== 'Hidden')
     .sort((a, b) => a.key.localeCompare(b.key));
 
-  const openMonths = months.filter((month) => month.isOpen);
-  return { settings, months, openMonths, featured: openMonths[0] ?? null, mode };
+  // The 1 + 2 bundle: a Balboa 1 and the next Balboa 2 after it ends.
+  // Advance only, so it's offered until Balboa 1's advance prices end.
+  for (const s of allSeries) {
+    if (s.level !== 1 || s.status === 'Cancelled') continue;
+    const partner = allSeries.find((p) => p.level === 2 && p.status !== 'Cancelled' && p.firstClass >= s.lastClassEndsAt);
+    if (!partner) continue;
+    const spotsLeft = { Lead: Math.min(s.spotsLeft.Lead, partner.spotsLeft.Lead), Follow: Math.min(s.spotsLeft.Follow, partner.spotsLeft.Follow) };
+    const separate = Object.fromEntries(RATES.map((rate) => [rate, settings.seriesPrices.advance[rate] * 2]));
+    s.bundle = {
+      partnerKey: partner.key,
+      partner,
+      prices: settings.bundlePrices,
+      separate,
+      benefactor: { min: settings.bundlePrices.Benefactor, max: null },
+      available: s.isOpen && s.pricing === 'advance' && partner.status === 'Open',
+      spotsLeft,
+    };
+  }
+
+  const series = allSeries.filter((s) => s.status !== 'Cancelled');
+  const openSeries = series.filter((s) => s.isOpen);
+  const nextLevel1 = series.find((s) => s.level === 1 && !s.started) ?? null;
+  const running = series.find((s) => s.running) ?? null;
+  return {
+    settings,
+    curriculum,
+    series,
+    openSeries,
+    // What the homepage and /classes lead with: the next Balboa 1 if it's open,
+    // otherwise whatever is open soonest.
+    featured: (nextLevel1?.isOpen ? nextLevel1 : null) ?? openSeries[0] ?? null,
+    nextLevel1,
+    running,
+    mode,
+  };
 }
 
 // ── sheet cache ─────────────────────────────────────────────────────────────
@@ -336,10 +442,8 @@ export async function loadClasses(env, { now = new Date(), cached = false } = {}
   return buildClasses(raw, { now, mode: stripeMode(env) });
 }
 
-// Months an organizer can take door sign-ups for: open, with classes, and not
-// over yet. (Online sign-up closes at week 2; the door page doesn't.)
-export function doorMonths(classes, now = new Date()) {
-  return classes.months.filter(
-    (month) => month.status === 'Open' && month.weeks.length > 0 && now < month.weeks[month.weeks.length - 1].endsAt
-  );
+// Series an organizer can take door sign-ups for: open and not over yet.
+// (Online sign-up closes at week 2; the door desk doesn't.)
+export function doorSeries(classes, now = new Date()) {
+  return classes.series.filter((s) => s.status === 'Open' && now < s.lastClassEndsAt);
 }

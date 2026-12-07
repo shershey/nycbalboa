@@ -11,16 +11,16 @@
 
 <h2 class="step-heading"><span class="step-number">01</span> Start here: pick one</h2>
 
-<p class="step-intro">Both are a great way to start from zero. The difference is the format: an hour a week for a month, or an intensive weekend.</p>
+<p class="step-intro">Both are a great way to start from zero. The difference is the format: an hour a week for six weeks, or an intensive weekend.</p>
 
 <section class="path-grid" aria-label="Ways to start">
   <article class="path-card">
-    <p class="path-label">One hour a week for a month</p>
+    <p class="path-label">One hour a week for six weeks</p>
     <h2>Join a beginner series with NYC Balboa</h2>
-    <p>Every Wednesday, 7–8pm, in the Wednesday Practice studio at the New Yorker Hotel. A new series starts the first Wednesday of every month, alternating between Pure Bal and Bal Swing.</p>
+    <p>Every Wednesday, 7–8pm, in the Wednesday Practice studio at the New Yorker Hotel. Beginner Balboa 1 and Beginner Balboa 2 take turns, so a new Balboa 1 starts every 12 weeks.</p>
     <ul class="path-benefits">
       <li>Learn a little each week, with time to practice in between</li>
-      <li>Pay by the month, with student prices</li>
+      <li>Pay for the 6-week series, with student prices, or save with the Balboa 1 + 2 bundle</li>
       <li>Stay after class for practice</li>
     </ul>
     <a class="path-link" href="/classes">See dates and register <span aria-hidden="true">→</span></a>
@@ -42,10 +42,10 @@
 
 <section class="path-grid" aria-label="Ways to keep learning">
   <article class="path-card">
-    <p class="path-label">Next month</p>
-    <h2>Take the other series</h2>
-    <p>Pure Bal and Bal Swing build on each other, so take one month and then the next. Lots of dancers repeat each series, and it gets more fun every time.</p>
-    <a class="path-link" href="/classes">See upcoming months <span aria-hidden="true">→</span></a>
+    <p class="path-label">Next six weeks</p>
+    <h2>Take Balboa 2</h2>
+    <p>Balboa 2 starts right after Balboa 1 and builds on it. Lots of dancers repeat each series, and it gets more fun every time.</p>
+    <a class="path-link" href="/classes">See upcoming series <span aria-hidden="true">→</span></a>
   </article>
 
   <article class="path-card">

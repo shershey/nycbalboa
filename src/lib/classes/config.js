@@ -17,3 +17,9 @@ export const TIME_ZONE = 'America/New_York';
 
 export const ROLES = ['Lead', 'Follow'];
 export const RATES = ['Student', 'Regular', 'Benefactor'];
+
+// The one published contact address (Cloudflare Email Routing → the instructors'
+// Google Group). Every Contact link on the site is a mailto to it.
+export const CONTACT_EMAIL = 'hello@nycbalboa.com';
+export const CONTACT_HREF = `mailto:${CONTACT_EMAIL}`;
+export const FINANCIAL_HELP_HREF = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Financial help')}`;

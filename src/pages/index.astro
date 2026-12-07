@@ -10,11 +10,10 @@ import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
 const showClasses = classesEnabled(Astro);
-const [{ events: upcomingEvents, error: calendarError }, featuredClass] = await Promise.all([
+const [{ events: upcomingEvents, error: calendarError }, classes] = await Promise.all([
   getUpcomingEvents({ days: 7 }),
   showClasses
     ? loadClasses(getEnv(Astro.locals), { cached: true })
-        .then((classes) => classes.featured)
         .catch((error) => {
           console.error('homepage: could not load classes', error);
           return null;
@@ -94,7 +93,7 @@ const eventTime = (event) => {
       </div>
     </div>
     <div class="home-main">
-      {featuredClass && <HomeClassCard month={featuredClass} />}
+      {classes?.featured && <HomeClassCard classes={classes} />}
       {showClasses ? (
         // Classes preview: the classes callout replaces homepage.md's first paragraph
         // (its "New to Balboa?" line). At launch, move the callout into homepage.md.

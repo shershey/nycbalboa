@@ -1,0 +1,18 @@
+---
+// "Can't afford it? Reach out." Shown next to class prices (homepage card,
+// /classes). A mailto to the contact address with the subject "Financial help".
+import { FINANCIAL_HELP_HREF } from '../../lib/classes/config.js';
+---
+<p class="financial-help"><a href={FINANCIAL_HELP_HREF}>Can’t afford it? Reach out.</a> We don’t want cost to keep anyone away.</p>
+
+<style>
+  .financial-help {
+    margin: 0.75rem 0;
+    color: #4d4540;
+    font-size: 0.92rem;
+  }
+
+  .financial-help a {
+    font-weight: 700;
+  }
+</style>

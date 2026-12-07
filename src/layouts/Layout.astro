@@ -1,5 +1,5 @@
 ---
-import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+import { CLASSES_PUBLIC, CONTACT_EMAIL, CONTACT_HREF } from '../lib/classes/config.js';
 
 // app: which home screen app this page installs as. 'site' is NYC Balboa (opens
 // the homepage); 'desk' is the organizers' Bal Desk (opens the door desk).
@@ -463,6 +463,16 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         cursor: pointer;
       }
 
+      .footer-contact {
+        max-width: none;
+        margin: 0.6rem auto 0;
+        text-align: center;
+      }
+
+      .footer-contact a {
+        color: #fff8ec;
+      }
+
       .social-links {
         display: flex;
         justify-content: center;
@@ -589,6 +599,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
           <a href="/learn" aria-current={isActive('/learn') ? 'page' : undefined}>Learn</a>
           <a href="/calendar" aria-current={isActive('/calendar') ? 'page' : undefined}>Calendar</a>
           <a href="/resources" aria-current={isActive('/resources') ? 'page' : undefined}>Resources</a>
+          <a href={CONTACT_HREF}>Contact</a>
         </nav>
         <a href="/classes" class="classes-pill" data-classes-pill hidden={!CLASSES_PUBLIC} aria-current={isActive('/classes') ? 'page' : undefined}><span class="classes-pill__dot" aria-hidden="true"></span>Classes</a>
       </div>
@@ -650,6 +661,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         </a>
       </div>
       NYC Balboa &mdash; swing dancing in New York City
+      <p class="footer-contact">Contact: <a href={CONTACT_HREF}>{CONTACT_EMAIL}</a></p>
       <p class="home-screen-link">
         <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
           Add {homeApp.label} to your home screen

@@ -1,12 +1,14 @@
 ---
-// Beginner classes: the open series, week-by-week teachers, registration, and
-// the months coming up. Schedule, prices and counts come from the classes sheet;
+// Beginner classes: the open Balboa 1 / Balboa 2 series, week-by-week topics
+// and teachers, registration (one series or the 1 + 2 bundle), and what's
+// coming up. Schedule, prices, topics and counts come from the classes sheet;
 // the words below the price table live in src/content/classes.md.
 export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import RoleMeters from '../components/classes/RoleMeters.astro';
 import AdminNav from '../components/admin/AdminNav.astro';
+import FinancialHelp from '../components/classes/FinancialHelp.astro';
 import { Content } from '../content/classes.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
@@ -33,23 +35,29 @@ try {
 }
 
 const params = Astro.url.searchParams;
-const month = classes?.openMonths.find((m) => m.key === params.get('month')) ?? classes?.featured ?? null;
-const firstWeek = month?.weeks[0];
-const fullRoles = month ? ROLES.filter((role) => month.spotsLeft[role] <= 0) : [];
-const defaultRole = month ? ROLES.find((role) => month.spotsLeft[role] > 0) : null;
+const series = classes?.openSeries.find((s) => s.key === params.get('series')) ?? classes?.featured ?? null;
+const settings = classes?.settings;
+const firstWeek = series?.weeks[0];
+const bundle = series?.bundle?.available ? series.bundle : null;
+const option = bundle && params.get('option') !== 'series' ? 'bundle' : 'series';
+const fullRoles = series ? ROLES.filter((role) => series.spotsLeft[role] <= 0) : [];
+const defaultRole = series ? ROLES.find((role) => series.spotsLeft[role] > 0 || bundle?.spotsLeft[role] > 0) : null;
 const orderTeachers = pairOrderer();
-const weekRows = (month?.weeks ?? []).map((week, index) => ({
-  number: index + 1,
+const weekRows = (week) => ({
+  number: week.number,
   date: shortDay(week.startsAt),
   past: Date.now() >= week.endsAt.getTime(),
   teachers: orderTeachers(week.teachers),
-}));
+  topic: week.topic,
+  topicTbd: week.topicTbd,
+});
 const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
 
 const problems = {
   choose: 'Please choose a role and a price.',
-  closed: 'Registration for that month has closed. Here’s the next series.',
+  closed: 'Registration for that series has closed. Here’s the next one.',
+  'bundle-closed': 'The Balboa 1 + 2 bundle is only sold in advance, and it’s no longer available for this series.',
   'full-lead': 'Sorry, the last lead spot just filled.',
   'full-follow': 'Sorry, the last follow spot just filled.',
   canceled: 'Checkout canceled. You haven’t been charged.',
@@ -61,19 +69,41 @@ const problems = {
 };
 const problem = problems[params.get('problem') ?? ''];
 
-// Benefactor is a sliding scale: show its range instead of one price.
-// A range with no maximum reads "$21+" / "$21 or more".
+// Benefactor is a sliding scale: "$180+" (no maximum) or "$180–$300".
 const shortRange = (range) => (range.max === null ? `${money(range.min)}+` : `${money(range.min)}–${money(range.max)}`);
 const benefactorRangeText = (range) =>
   range.max === null ? `of ${money(range.min)} or more` : `from ${money(range.min)} to ${money(range.max)}`;
-const rateNote = (rate) =>
-  rate === 'Benefactor'
-    ? `${shortRange(month.benefactor)}/class`
-    : `${money(month.weeklyRates[rate])}/class · ${money(month.totals[rate])}`;
-const tablePrice = (rate, pricing) =>
-  rate === 'Benefactor' ? shortRange(classes.settings.benefactorRange[pricing]) : money(classes.settings.rates[pricing][rate]);
+const priceText = (prices, range, rate) => (rate === 'Benefactor' ? shortRange(range) : money(prices[rate]));
 const waitlisted = params.get('waitlisted');
 const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
+const regularSaving = bundle ? bundle.separate.Regular - bundle.prices.Regular : 0;
+
+// The two registration options, with each rate's total, for the form.
+const options = series
+  ? [
+      {
+        value: 'series',
+        label: `${series.name} only`,
+        note: `${series.weeks.length} classes · ${series.pricing === 'door' ? 'door price' : 'in advance'}`,
+        prices: series.prices,
+        benefactor: series.benefactor,
+        spotsLeft: series.spotsLeft,
+      },
+      ...(bundle
+        ? [
+            {
+              value: 'bundle',
+              label: 'Balboa 1 + 2 bundle',
+              note: `${series.weeks.length + bundle.partner.weeks.length} classes · Balboa 2 starts ${shortDay(bundle.partner.firstClass)}`,
+              prices: bundle.prices,
+              benefactor: bundle.benefactor,
+              spotsLeft: bundle.spotsLeft,
+            },
+          ]
+        : []),
+    ]
+  : [];
+const chosen = options.find((o) => o.value === option) ?? options[0];
 
 // Shortcuts for signed-in organizers only. Only organizers have a sign-in
 // cookie, so everyone else skips the organizer-list check entirely.
@@ -87,65 +117,73 @@ try {
 ---
 <Layout title="Beginner Classes | NYC Balboa">
   <header class="classes-head">
-    <p class="eyebrow">Beginner Balboa{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
+    <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
     <h1>Learn Balboa</h1>
-    <p class="lede">A new beginner series starts the first Wednesday of every month and runs every Wednesday that month. Months alternate between Pure Bal and Bal Swing. No partner or experience needed.</p>
+    <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed.</p>
+    <p class="head-links"><a href="/curriculum">What each week covers</a> · <a href="/teachers">Meet the teachers</a></p>
   </header>
 
-  {!month && (
+  {!series && (
     <div class="notice">
       <p><strong>{loadError ? 'The class schedule is temporarily unavailable.' : 'The next series will be announced soon.'}</strong> Follow <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> for news, or come to <a href="/weekly-practice">Wednesday Practice</a>.</p>
       {loadError && isPreview && <p class="notice__detail">Preview detail: {loadError.message}</p>}
     </div>
   )}
 
-  {organizer && <div class="organizer-menu"><AdminNav person={organizer} monthKey={month?.key} /></div>}
+  {organizer && <div class="organizer-menu"><AdminNav person={organizer} seriesKey={series?.key} /></div>}
 
-  {month && (
+  {series && (
     <section class="series" id="register" aria-labelledby="series-title">
       <div class="series__summary">
-        <span class:list={['status-chip', { door: month.pricing === 'door' }]}>
-          {month.pricing === 'door' ? 'Door prices now' : 'Registration open'}
+        <span class:list={['status-chip', { door: series.pricing === 'door' }]}>
+          {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
         </span>
-        <h2 id="series-title">{month.name}: Beginner {month.className}</h2>
-        <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {month.weeks.length} weeks · {month.started ? 'started' : 'starts'} {longDay(month.firstClass)}</p>
+        <h2 id="series-title">{series.title}</h2>
+        <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}</p>
+        {series.level === 2 && <p class="facts facts--note">Balboa 2 builds on Balboa 1. New to Balboa? Start with the next Balboa 1.</p>}
       </div>
 
       <div class="series__details">
-        <p class="facts">{classes.settings.venue} · <a href="/weekly-practice">How to find it</a></p>
-        <RoleMeters month={month} />
+        <p class="facts">{settings.venue} · <a href="/weekly-practice">How to find it</a></p>
+        <RoleMeters series={series} />
       </div>
 
       <div class="series__weeks">
-        <h3 class="weeks__title">Weekly schedule</h3>
+        <h3 class="weeks__title">Week by week</h3>
         <ol class="weeks">
-          {weekRows.map((week) => (
+          {series.weeks.map(weekRows).map((week) => (
             <li class:list={{ past: week.past }}>
               <span class="weeks__date"><small>Week {week.number}</small>{week.date}</span>
-              <span>
-                {week.teachers.length === 0 && <span class="tbd">Teachers TBD</span>}
-                {week.teachers.map((teacher, i) => (
-                  <>
-                    {i > 0 && ' & '}
-                    {teacher.href ? <a href={teacher.href}>{teacher.name}</a> : teacher.name}
-                  </>
-                ))}
+              <span class="weeks__what">
+                <a class:list={['weeks__topic', { tbd: week.topicTbd }]} href={`/curriculum#balboa-${series.level}-week-${week.number}`}>{week.topicTbd ? 'Topic coming soon' : week.topic}</a>
+                <span class="weeks__teachers">
+                  {week.teachers.length === 0 && <span class="tbd">Teachers TBD</span>}
+                  {week.teachers.map((teacher, i) => (
+                    <>
+                      {i > 0 && ' & '}
+                      {teacher.href ? <a href={teacher.href}>{teacher.name}</a> : teacher.name}
+                    </>
+                  ))}
+                </span>
               </span>
             </li>
           ))}
         </ol>
+        {series.skippedDates.length > 0 && (
+          <p class="fine">No class {series.skippedDates.map((d) => shortDay(d)).join(', ')}, so the series ends a week later.</p>
+        )}
       </div>
 
       <div class="register">
-        <h3>Register for {month.name}</h3>
+        <h3>Register</h3>
 
         {problem && <p class="message message--problem" role="alert">{problem}</p>}
-        {waitlisted && <p class="message message--ok" role="status">You’re on the {month.name} waitlist as a {waitlisted}. We’ll email you if a spot opens.</p>}
+        {waitlisted && <p class="message message--ok" role="status">You’re on the {series.name} waitlist as a {waitlisted}. We’ll email you if a spot opens.</p>}
 
         {fullRoles.length > 0 && !waitlisted && (
           <form class="waitlist" method="post" action="/api/classes/waitlist">
-            <p><strong>{fullRoles.map((role) => rolePlural[role]).join(' and ')} {fullRoles.length > 1 ? 'are' : 'is'} full for {month.name}.</strong> Join the waitlist and we’ll email you if a spot opens{defaultRole ? `, or sign up as a ${roleNoun[defaultRole]}` : ''}.</p>
-            <input type="hidden" name="month" value={month.key} />
+            <p><strong>{fullRoles.map((role) => rolePlural[role]).join(' and ')} {fullRoles.length > 1 ? 'are' : 'is'} full for this series.</strong> Join the waitlist and we’ll email you if a spot opens{defaultRole ? `, or sign up as a ${roleNoun[defaultRole]}` : ''}.</p>
+            <input type="hidden" name="series" value={series.key} />
             {fullRoles.length === 1 ? (
               <input type="hidden" name="role" value={fullRoles[0]} />
             ) : (
@@ -161,14 +199,31 @@ try {
 
         {defaultRole && (
           <form method="post" action="/api/classes/checkout" data-register-form>
-            <input type="hidden" name="month" value={month.key} />
+            <input type="hidden" name="series" value={series.key} />
+            {options.length > 1 && (
+              <fieldset>
+                <legend>Sign up for</legend>
+                <div class="choices">
+                  {options.map((o) => (
+                    <label class="choice">
+                      <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, benefactor: o.benefactor, spotsLeft: o.spotsLeft })} />
+                      <span>{o.label}<em>{o.note}</em></span>
+                    </label>
+                  ))}
+                </div>
+                {bundle && regularSaving > 0 && (
+                  <p class="fine">The bundle is {money(bundle.prices.Regular)} at the Regular rate instead of {money(bundle.separate.Regular)} for the two series separately. It’s only sold in advance.</p>
+                )}
+              </fieldset>
+            )}
+            {options.length === 1 && <input type="hidden" name="option" value="series" />}
             <fieldset>
               <legend>I’d like to dance</legend>
               <div class="choices choices--two">
                 {ROLES.map((role) => (
                   <label class="choice">
-                    <input type="radio" name="role" id={'role-' + role} value={role} checked={role === defaultRole} disabled={month.spotsLeft[role] === 0} />
-                    <span>{role}<em>{month.spotsLeft[role] === 0 ? 'Full' : month.spotsLeft[role] + ' left'}</em></span>
+                    <input type="radio" name="role" id={'role-' + role} value={role} checked={role === defaultRole} disabled={chosen.spotsLeft[role] === 0} data-role />
+                    <span>{role}<em data-spots>{chosen.spotsLeft[role] === 0 ? 'Full' : chosen.spotsLeft[role] + ' left'}</em></span>
                   </label>
                 ))}
               </div>
@@ -178,29 +233,30 @@ try {
               <div class="choices">
                 {RATES.map((rate) => (
                   <label class="choice">
-                    <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} data-total={month.totals[rate]} />
-                    <span>{rate}<em>{rateNote(rate)}</em></span>
+                    <input type="radio" name="rate" id={'rate-' + rate} value={rate} checked={rate === 'Regular'} />
+                    <span>{rate}<em data-rate-price={rate}>{priceText(chosen.prices, chosen.benefactor, rate)}</em></span>
                   </label>
                 ))}
               </div>
               <label class="field benefactor-amount" data-benefactor-field hidden>
-                Your amount per class
+                Your amount
                 <span class="amount-input">
                   <span aria-hidden="true">$</span>
-                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={month.benefactor.min} max={month.benefactor.max ?? undefined} value={month.benefactor.default} data-weeks={month.weeks.length} />
+                  <input type="number" name="benefactor_amount" id="benefactor-amount" inputmode="numeric" step="1" min={chosen.benefactor.min} max={chosen.benefactor.max ?? undefined} value={chosen.benefactor.min} />
                 </span>
-                <small>Any whole-dollar amount {benefactorRangeText(month.benefactor)}. Thank you for helping keep student prices low.</small>
+                <small data-benefactor-help>Any whole-dollar amount {benefactorRangeText(chosen.benefactor)}. Thank you for helping keep student prices low.</small>
               </label>
             </fieldset>
             <div class="total">
-              <span>Total <small>({month.weeks.length} classes, {month.pricing === 'door' ? 'door price' : 'in advance'})</small></span>
-              <strong data-total-display>{money(month.totals.Regular)}</strong>
+              <span>Total</span>
+              <strong data-total-display>{money(chosen.prices.Regular)}</strong>
             </div>
+            <FinancialHelp />
             <button class="button" type="submit">Continue to payment</button>
             <p class="fine">
               Secure checkout by Stripe. No account needed: pay with a card, Apple Pay or Google Pay.
-              {month.pricing === 'advance' && ` Advance prices end at ${clockTime(month.advanceEndsAt)} on ${shortDay(month.advanceEndsAt)}.`}
-              {month.pricing === 'door' && ` Registration stays open until ${clockTime(month.registrationClosesAt)} on ${shortDay(month.registrationClosesAt)}.`}
+              {series.pricing === 'advance' && ` Advance prices end at ${clockTime(series.advanceEndsAt)} on ${shortDay(series.advanceEndsAt)}.`}
+              {series.pricing === 'door' && ` Registration stays open until ${clockTime(series.registrationClosesAt)} on ${shortDay(series.registrationClosesAt)}.`}
               {!stripeConfigured(env) && ' (Preview: Stripe isn’t connected yet.)'}
             </p>
           </form>
@@ -209,38 +265,46 @@ try {
     </section>
   )}
 
-  {classes && classes.openMonths.length > 0 && (
+  {classes && classes.openSeries.length > 0 && (
     <section aria-labelledby="coming-up">
       <h2 id="coming-up">Coming up</h2>
       <div class="strip">
-        {classes.openMonths.map((m) => (
-          <a class="month" href={'/classes?month=' + m.key + '#register'} aria-current={m.key === month?.key ? 'true' : undefined}>
-            <span class="month__name">{m.name}</span>
-            <span class="month__class">Beginner {m.className}</span>
-            <span class="month__meta">From {shortDay(m.firstClass)} · {m.weeks.length} weeks</span>
-            <span class="month__meta">Leads {Math.min(m.registered.Lead, m.caps.Lead)}/{m.caps.Lead} · Follows {Math.min(m.registered.Follow, m.caps.Follow)}/{m.caps.Follow}</span>
+        {classes.openSeries.map((s) => (
+          <a class="month" href={'/classes?series=' + s.key + '#register'} aria-current={s.key === series?.key ? 'true' : undefined}>
+            <span class="month__name">{s.name}</span>
+            <span class="month__class">{s.weeks.length} Wednesdays from {shortDay(s.firstClass)}</span>
+            <span class="month__meta">Leads {Math.min(s.registered.Lead, s.caps.Lead)}/{s.caps.Lead} · Follows {Math.min(s.registered.Follow, s.caps.Follow)}/{s.caps.Follow}</span>
+            {s.bundle?.available && <span class="month__meta">Bundle with Balboa 2 from {shortDay(s.bundle.partner.firstClass)}</span>}
           </a>
         ))}
       </div>
-      <p>Took Pure Bal? Bal Swing is next month. Lots of dancers take each series more than once, and it gets more fun every time.</p>
+      <p>Lots of dancers take Balboa 1 and Balboa 2 more than once, and it gets more fun every time.</p>
     </section>
   )}
 
   {classes && (
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
-      <p>Prices are per class, and you pay for all the classes in the month at once. Most months have 4 Wednesdays and some have 5: for example, 4 classes at the Regular price is {money(classes.settings.rates.advance.Regular * 4)}.</p>
+      {isPreview && !settings.pricesFinal && <p class="placeholder-note">Proposed prices, not final yet. They come from the Settings tab of the classes sheet.</p>}
+      <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
       <div class="table-wrap">
         <table class="prices">
-          <thead><tr><th scope="col">Price per class</th><th scope="col">In advance</th><th scope="col">At the door</th></tr></thead>
+          <thead><tr><th scope="col"></th><th scope="col">Balboa 1 or 2, in advance</th><th scope="col">At the door</th><th scope="col">1 + 2 bundle</th><th scope="col">Drop-in, one class</th></tr></thead>
           <tbody>
             {RATES.map((rate) => (
-              <tr><th scope="row">{rate}</th><td>{tablePrice(rate, 'advance')}</td><td>{tablePrice(rate, 'door')}</td></tr>
+              <tr>
+                <th scope="row">{rate}</th>
+                <td>{rate === 'Benefactor' ? `${money(settings.seriesPrices.advance.Benefactor)}+` : money(settings.seriesPrices.advance[rate])}</td>
+                <td>{rate === 'Benefactor' ? `${money(settings.seriesPrices.door.Benefactor)}+` : money(settings.seriesPrices.door[rate])}</td>
+                <td>{rate === 'Benefactor' ? `${money(settings.bundlePrices.Benefactor)}+` : money(settings.bundlePrices[rate])}</td>
+                <td>{settings.dropInPrices[rate] !== undefined ? money(settings.dropInPrices[rate]) : '—'}</td>
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p class="fine">Advance prices end {classes.settings.advanceCutoffHours === 1 ? 'an hour' : `${classes.settings.advanceCutoffHours} hours`} before the first class. You can join until week {classes.settings.lastRegistrationWeek} starts, at the full month price. Benefactors choose their own amount per class within the range, which helps keep student prices low.</p>
+      <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. The bundle is only sold in advance. Drop-ins pay at the door. Benefactors choose their own amount, which helps keep student prices low.</p>
+      <FinancialHelp />
     </section>
   )}
 
@@ -252,22 +316,49 @@ try {
 
 <script>
   const form = document.querySelector('[data-register-form]');
+  const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
   const update = () => {
     if (!form) return;
+    const optionInput = form.querySelector('input[name="option"]:checked');
     const rate = form.querySelector('input[name="rate"]:checked');
     const total = form.querySelector('[data-total-display]');
     const field = form.querySelector('[data-benefactor-field]');
     const amount = form.querySelector('input[name="benefactor_amount"]');
+    const help = form.querySelector('[data-benefactor-help]');
     if (!(rate instanceof HTMLInputElement) || !total) return;
+
+    // Switching between one series and the bundle changes prices and spots.
+    if (optionInput instanceof HTMLInputElement && optionInput.dataset.option) {
+      const o = JSON.parse(optionInput.dataset.option);
+      form.querySelectorAll<HTMLElement>('[data-rate-price]').forEach((el) => {
+        const r = el.dataset.ratePrice!;
+        el.textContent = r === 'Benefactor'
+          ? (o.benefactor.max === null ? `${money(o.benefactor.min)}+` : `${money(o.benefactor.min)}–${money(o.benefactor.max)}`)
+          : money(o.prices[r]);
+      });
+      form.querySelectorAll<HTMLInputElement>('input[data-role]').forEach((input) => {
+        const left = o.spotsLeft[input.value];
+        input.disabled = left === 0;
+        const spots = input.parentElement?.querySelector('[data-spots]');
+        if (spots) spots.textContent = left === 0 ? 'Full' : `${left} left`;
+      });
+      if (amount instanceof HTMLInputElement && amount.min !== String(o.benefactor.min)) {
+        amount.min = String(o.benefactor.min);
+        amount.value = String(o.benefactor.min);
+        if (o.benefactor.max === null) amount.removeAttribute('max');
+        else amount.max = String(o.benefactor.max);
+        if (help) help.textContent = `Any whole-dollar amount ${o.benefactor.max === null ? `of ${money(o.benefactor.min)} or more` : `from ${money(o.benefactor.min)} to ${money(o.benefactor.max)}`}. Thank you for helping keep student prices low.`;
+      }
+    }
+
     const isBenefactor = rate.value === 'Benefactor';
     if (field instanceof HTMLElement) field.hidden = !isBenefactor;
     if (isBenefactor && amount instanceof HTMLInputElement) {
-      const perClass = Number(amount.value);
-      total.textContent = amount.checkValidity() && Number.isInteger(perClass) && amount.value !== ''
-        ? `$${perClass * Number(amount.dataset.weeks)}`
-        : '—';
+      const value = Number(amount.value);
+      total.textContent = amount.checkValidity() && Number.isInteger(value) && amount.value !== '' ? money(value) : '—';
     } else {
-      total.textContent = `$${rate.dataset.total}`;
+      const priceEl = form.querySelector<HTMLElement>(`[data-rate-price="${rate.value}"]`);
+      total.textContent = priceEl?.textContent ?? '';
     }
   };
   form?.addEventListener('change', update);
@@ -810,5 +901,42 @@ try {
       border-top: 1px solid var(--border);
       border-right: 0;
     }
+  }
+  .head-links {
+    margin: 0.75rem 0 0;
+    font-weight: 600;
+  }
+
+  .facts--note {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .weeks__what {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .weeks__topic {
+    font-weight: 600;
+  }
+
+  .weeks__topic.tbd {
+    font-weight: 400;
+  }
+
+  .weeks__teachers {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .placeholder-note {
+    display: inline-block;
+    padding: 0.35rem 0.7rem;
+    color: #7a5a1f;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: rgba(189, 145, 69, 0.2);
+    border-radius: 0.3rem;
   }
 </style>
