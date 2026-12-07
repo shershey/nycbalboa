@@ -5,7 +5,6 @@ import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/homepage.md';
 import { CALENDAR_TIME_ZONE, getUpcomingEvents, ysbdSignups } from '../lib/google-calendar.js';
 import HomeYsbdCard from '../components/HomeYsbdCard.astro';
-import { sampleYsbd } from '../lib/ysbd-sample.js';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
@@ -23,11 +22,10 @@ const [{ events: calendarEvents, error: calendarError }, classes] = await Promis
 ]);
 
 // The agenda shows the next 7 days; the YSBD card looks further ahead for anything
-// with a registration link. ?demo=ysbd shows example rows when there are none.
+// with a registration link. Like the class card, it only shows with ?preview=classes for now.
 const weekAhead = Date.now() + 7 * 86400000;
 const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
-const liveSignups = ysbdSignups(calendarEvents);
-const signups = liveSignups.length === 0 && Astro.url.searchParams.get('demo') === 'ysbd' ? sampleYsbd() : liveSignups;
+const signups = showClasses ? ysbdSignups(calendarEvents) : [];
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
