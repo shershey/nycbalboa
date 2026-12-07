@@ -3,16 +3,21 @@
 // Card styles: src/styles/instructor-card.css.
 import '../styles/instructor-card.css';
 
-const { teacher } = Astro.props;
+// extrasInPreview: until classes launch, hide the bio link and videos except for
+// ?preview=classes visitors (used on the static /learn page).
+import { CLASSES_PUBLIC } from '../lib/classes/config.js';
+
+const { teacher, extrasInPreview = false } = Astro.props;
+const extrasAttrs = extrasInPreview && !CLASSES_PUBLIC ? { 'data-classes-show': true, hidden: true } : {};
 ---
 <article class="instructor-card" id={teacher.id}>
   <img class="instructor-card__portrait" src={teacher.photo} alt={teacher.alt} />
   <div class="instructor-card__details">
     <h3>{teacher.url ? <a href={teacher.url}>{teacher.name}</a> : teacher.name}</h3>
     {teacher.details.map((line) => <Fragment set:html={line} />)}
-    {teacher.bio && <p><a href={teacher.bio.url}>{teacher.bio.label}</a></p>}
+    {teacher.bio && <p {...extrasAttrs}><a href={teacher.bio.url}>{teacher.bio.label}</a></p>}
     {teacher.videos.length > 0 && (
-      <div class="instructor-card__videos">
+      <div class="instructor-card__videos" {...extrasAttrs}>
         {teacher.videos.map((video) => (
           <iframe src={`https://www.youtube-nocookie.com/embed/${video.id}`} title={video.title} loading="lazy" allowfullscreen></iframe>
         ))}

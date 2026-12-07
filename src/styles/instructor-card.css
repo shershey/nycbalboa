@@ -87,6 +87,10 @@
   margin-top: 1rem;
 }
 
+.instructor-card__videos[hidden] {
+  display: none;
+}
+
 .instructor-card__videos iframe {
   width: 100%;
   aspect-ratio: 16 / 9;

@@ -47,7 +47,7 @@ const hideAttrs = { 'data-classes-hide': true };
   </div>
 
   <h2>Private Lessons</h2>
-  {teachers.filter((t) => t.privates).map((teacher) => <TeacherCard teacher={teacher} />)}
+  {teachers.filter((t) => t.privates).map((teacher) => <TeacherCard teacher={teacher} extrasInPreview />)}
 
   <Content />
 
