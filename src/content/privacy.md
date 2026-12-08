@@ -24,7 +24,7 @@ When you register for a beginner series, we collect:
 
 If you **sign up at the door**, an organizer records the same details (your email is optional). If you join a **waitlist**, we keep your name, email and role so we can contact you if a spot opens.
 
-We use this information to run the classes: keeping track of who’s registered, balancing leads and follows, contacting you about the class (for example, a change of time or a waitlist spot), and keeping basic records of the money we collect and pay out to teachers. We don’t add you to a mailing list or send marketing email.
+We use this information to run the classes: keeping track of who’s registered, balancing leads and follows, sending you a welcome email with the class details, contacting you about the class (for example, a change of time or a waitlist spot), and keeping basic records of the money we collect and pay out to teachers. We don’t add you to a mailing list or send marketing email.
 
 ## Where it’s kept
 
@@ -45,7 +45,7 @@ Stripe sets its own cookies on its checkout page.
 
 ## Sharing
 
-We don’t sell or rent your information, and we don’t share it with anyone except the services that make the site work: Stripe (payments), Google (the class sheet and organizer sign-in) and Cloudflare (hosting). Teachers and organizers see the class list so they can run the class.
+We don’t sell or rent your information, and we don’t share it with anyone except the services that make the site work: Stripe (payments), Google (the class sheet and organizer sign-in), Cloudflare (hosting) and Resend (which sends our welcome email). Teachers and organizers see the class list so they can run the class.
 
 ## How long we keep it
 

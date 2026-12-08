@@ -8,6 +8,8 @@ import { paymentFee } from '../stripe.js';
 // Splits a total in two like the bundle amounts: the first half gets the odd cent.
 const halves = (total) => [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100];
 const cents = (n) => Math.round(n * 100) / 100;
+// The row an append landed on, from Google's reply ("Registrations!A57:T57" → 57).
+const appendedRow = (reply) => Number(String(reply?.updates?.updatedRange ?? '').match(/![A-Z]+(\d+)/)?.[1]) || null;
 
 // Stripe's fee, or null if it can't be read right now (the charge.updated
 // webhook or the roster picks those rows up later).
@@ -91,9 +93,10 @@ export async function recordStripeRegistration(env, session) {
   const fees = fee === null ? ['', ''] : bundle ? halves(fee) : [fee];
   const waiver = waiverCell({ version: meta.waiver, agreedAt: meta.waiver_agreed_at });
 
+  const rows = [];
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? `Balboa 1 + 2 bundle (${i + 1} of 2), $${total} in all.` : '';
-    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
+    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
       timestamp(),
       seriesCell(key),
       meta.role,
@@ -115,9 +118,21 @@ export async function recordStripeRegistration(env, session) {
       fees[i] === '' ? '' : cents(amounts[i] - fees[i]),
       waiver,
     ]);
+    rows.push(appendedRow(reply));
   }
+  // For the welcome email, which the caller sends after it has responded.
+  const welcome = {
+    email: session.customer_details?.email || '',
+    name,
+    role: meta.role,
+    rate: meta.rate,
+    seriesKeys: keys,
+    rows: rows.filter(Boolean),
+    online: true,
+    idempotencyKey: `welcome-${paymentId}`,
+  };
   // Shown in Stripe's webhook log, to explain a missing fee.
-  return { recorded: true, fee, feeError: fee === null ? lastFeeError : null };
+  return { recorded: true, fee, feeError: fee === null ? lastFeeError : null, welcome };
 }
 
 // A full refund frees the spot (both spots, for a bundle): the counts only
@@ -167,9 +182,10 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
   const keys = bundle ? [seriesKey, partnerKey] : [seriesKey];
   const waiver = waiverCell({ version: waiverVersion, by: addedBy || 'an organizer' });
   const amounts = bundle ? [Math.ceil(amount * 50) / 100, Math.floor(amount * 50) / 100] : [amount];
+  const rows = [];
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? ` Balboa 1 + 2 bundle (${i + 1} of 2), $${amount} in all.` : '';
-    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
+    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
       timestamp(),
       seriesCell(key),
       role,
@@ -191,7 +207,9 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
       amounts[i],
       waiver,
     ]);
+    rows.push(appendedRow(reply));
   }
+  return { rows: rows.filter(Boolean), seriesKeys: keys };
 }
 
 // Who collected a door payment: the "Collected by" column, or for rows added

@@ -8,6 +8,7 @@ import { loadClasses, longDay, timeRange } from '../../lib/classes/model.js';
 import { getEnv } from '../../lib/classes/preview.js';
 import CopyEmail from '../../components/CopyEmail.astro';
 import { recordStripeRegistration } from '../../lib/classes/registrations.js';
+import { inBackground, sendWelcomeEmail } from '../../lib/classes/welcome-email.js';
 import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -28,7 +29,9 @@ try {
 const paid = session?.payment_status === 'paid';
 if (paid) {
   try {
-    await recordStripeRegistration(env, session);
+    const { welcome } = await recordStripeRegistration(env, session);
+    // Sent after the page is on its way, so the student never waits for it.
+    if (welcome) inBackground(Astro.locals, sendWelcomeEmail(env, welcome));
   } catch (error) {
     // The webhook will retry; the student still sees their confirmation.
     console.error('classes thanks: could not record the registration', error);
