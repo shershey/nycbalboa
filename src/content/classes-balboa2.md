@@ -3,7 +3,7 @@
   Only shown when the series on screen is a Balboa 2.
 -->
 
-**Balboa 2 is for dancers who already know Balboa 1.** Take Balboa 1 first, or come with equivalent experience from a crash course, workshops or dancing elsewhere.
+**Balboa 2 is for dancers who have learned the Balboa 1 material.** Take Balboa 1 first, or come with equivalent experience from a crash course, workshops or dancing elsewhere.
 
 Not sure? Look over the [Balboa 1 curriculum](/curriculum#balboa-1). If you don’t know those moves, or don’t know what they are, take Balboa 1 first. A new Balboa 1 starts about every 12 weeks, and the [Begin page](/begin) has other ways to start in the meantime.
 
