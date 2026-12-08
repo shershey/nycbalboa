@@ -16,8 +16,6 @@ import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
-// Temporary timing for debugging the wait after paying (see /api/classes/timing).
-const hitAt = Date.now();
 const env = getEnv(Astro.locals);
 const sessionId = Astro.url.searchParams.get('session_id') || '';
 
@@ -25,7 +23,6 @@ let session = null;
 let series = null;
 let partner = null;
 let venue = null;
-const timing = { hitAt, stripeMs: null, scheduleMs: null, serverMs: null };
 // The Stripe session and the class schedule are read at the same time, so the
 // page waits for the slower of the two, not both one after the other.
 const validId = /^cs_[A-Za-z0-9_]+$/.test(sessionId);
@@ -37,7 +34,6 @@ const classesPromise = validId
   : Promise.resolve(null);
 try {
   if (validId) session = await retrieveCheckoutSession(env, sessionId);
-  timing.stripeMs = Date.now() - hitAt;
 } catch (error) {
   console.error('classes thanks: could not load the Stripe session', error);
 }
@@ -56,7 +52,6 @@ if (paid) {
       .catch((error) => console.error('classes thanks: could not record the registration', error))
   );
   const classes = await classesPromise;
-  timing.scheduleMs = Date.now() - hitAt;
   if (classes) {
     series = classes.series.find((s) => s.key === session.metadata?.series) ?? null;
     partner = classes.series.find((s) => s.key === session.metadata?.bundle_with) ?? null;
@@ -69,11 +64,10 @@ const meta = session?.metadata ?? {};
 const joinedList = paid && meta.announcements === 'yes';
 if (joinedList) Astro.cookies.set(LIST_COOKIE, '1', { path: '/', maxAge: 60 * 60 * 24 * 365 * 2, sameSite: 'lax' });
 const nextWeek = series?.weeks.find((week) => week.endsAt > new Date());
-timing.serverMs = Date.now() - hitAt;
 ---
 <Layout title="You're registered | NYC Balboa">
   {paid ? (
-    <section class="thanks" data-timing={JSON.stringify({ sessionId, ...timing })}>
+    <section class="thanks">
       <p class="eyebrow">Beginner {meta.class}{series ? ` · from ${longDay(series.firstClass)}` : ''}</p>
       <h1>You’re registered!</h1>
       <p class="lede">
@@ -100,28 +94,6 @@ timing.serverMs = Date.now() - hitAt;
     </section>
   )}
 </Layout>
-
-<script>
-  // Temporary: sends how long each step took after paying, for debugging.
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      const el = document.querySelector('[data-timing]');
-      const nav = performance.getEntriesByType('navigation')[0];
-      if (!el || !nav) return;
-      const server = JSON.parse(el.getAttribute('data-timing'));
-      const browser = {
-        navStartAt: Math.round(performance.timeOrigin),
-        redirectMs: Math.round(nav.redirectEnd),
-        requestMs: Math.round(nav.requestStart),
-        firstByteMs: Math.round(nav.responseStart),
-        responseEndMs: Math.round(nav.responseEnd),
-        domReadyMs: Math.round(nav.domContentLoadedEventEnd),
-        loadMs: Math.round(nav.loadEventEnd || performance.now()),
-      };
-      navigator.sendBeacon('/api/classes/timing', JSON.stringify({ ...server, ...browser }));
-    }, 0);
-  });
-</script>
 
 <style>
   .eyebrow {
