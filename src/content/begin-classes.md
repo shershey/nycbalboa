@@ -44,7 +44,7 @@
   <article class="path-card">
     <p class="path-label">Next six weeks</p>
     <h2>Take Balboa 2</h2>
-    <p>Balboa 2 starts right after Balboa 1 and builds on it. Lots of dancers repeat each series, and it gets more fun every time.</p>
+    <p>Balboa 2 starts right after Balboa 1 and builds on it, so take Balboa 1 first or come with equivalent experience. Not sure? If you don’t know what’s in the <a href="/curriculum#balboa-1">Balboa 1 curriculum</a>, start with Balboa 1. Lots of dancers repeat each series, and it gets more fun every time.</p>
     <a class="path-link" href="/classes">See upcoming series <span aria-hidden="true">→</span></a>
   </article>
 

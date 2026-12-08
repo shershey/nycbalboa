@@ -8,7 +8,11 @@
 
 ### Do I need a partner or any experience?
 
-No. We rotate partners during class, and the series starts from the very first step.
+No. We rotate partners during class, and Balboa 1 starts from the very first step.
+
+### Can I start with Balboa 2?
+
+Only if you already know what Balboa 1 covers. Look over the [Balboa 1 curriculum](/curriculum#balboa-1): if you don’t know those moves, or don’t know what they are, take Balboa 1 first. A new Balboa 1 starts about every 12 weeks, and the [Begin page](/begin) has other ways to start in the meantime. Not sure? Email [hello@nycbalboa.com](mailto:hello@nycbalboa.com?subject=Is%20Balboa%202%20right%20for%20me%3F) <button type="button" class="copy-email__btn" data-copy="hello@nycbalboa.com">Copy</button> and we’ll help you pick.
 
 ### Lead or follow?
 

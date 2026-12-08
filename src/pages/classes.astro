@@ -12,6 +12,7 @@ import FinancialHelp from '../components/classes/FinancialHelp.astro';
 import PriceCards from '../components/classes/PriceCards.astro';
 import { Content } from '../content/classes.md';
 import { Content as RolesHelp } from '../content/classes-roles.md';
+import { Content as Balboa2Note } from '../content/classes-balboa2.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
 import { CLASSES_PUBLIC, LIST_COOKIE, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
@@ -115,7 +116,7 @@ try {
   <header class="classes-head">
     <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
     <h1>Learn Balboa</h1>
-    <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed.</p>
+    <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed to start with Balboa 1.</p>
     <p class="head-teachers">Learn from competition-winning dancers with years of teaching experience.</p>
     <p class="head-links"><a href="/teachers">Meet the teachers</a> · <a href="/curriculum">What each week covers</a></p>
     {classes?.running && classes.running.key !== series?.key && (
@@ -140,7 +141,7 @@ try {
         </span>
         <h2 id="series-title">{series.title}</h2>
         <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}</p>
-        {series.level === 2 && <p class="facts facts--note">Balboa 2 builds on Balboa 1. New to Balboa? Start with the next Balboa 1.</p>}
+        {series.level === 2 && <div class="prereq"><Balboa2Note /></div>}
       </div>
 
       <div class="series__details">
@@ -282,6 +283,7 @@ try {
             <span class="month__name">{s.name}</span>
             <span class="month__class">{s.weeks.length} Wednesdays from {shortDay(s.firstClass)}</span>
             <span class="month__meta">Leads {Math.min(s.registered.Lead, s.caps.Lead)}/{s.caps.Lead} · Follows {Math.min(s.registered.Follow, s.caps.Follow)}/{s.caps.Follow}</span>
+            {s.level === 2 && <span class="month__meta">Take Balboa 1 first</span>}
             {s.bundle?.available && <span class="month__meta">Bundle with Balboa 2 from {shortDay(s.bundle.partner.firstClass)}</span>}
           </a>
         ))}
@@ -889,9 +891,20 @@ try {
     color: var(--muted);
   }
 
-  .facts--note {
-    color: var(--muted);
-    font-size: 0.92rem;
+  .prereq {
+    margin-top: 0.85rem;
+    padding: 0.8rem 1rem;
+    border-left: 4px solid var(--brass);
+    background: rgba(255, 255, 255, 0.55);
+    font-size: 0.95rem;
+  }
+
+  .prereq :global(p) {
+    margin: 0 0 0.55rem;
+  }
+
+  .prereq :global(p:last-child) {
+    margin-bottom: 0;
   }
 
   .weeks__what {
