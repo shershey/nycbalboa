@@ -3,6 +3,22 @@
 import { appendRow, batchGet, batchUpdate, safeCell, updateRange } from '../google-sheets.js';
 import { CLASSES_SHEET_ID, ROLES, RATES, TIME_ZONE } from './config.js';
 import { forgetCachedSheet, isoDate, serialToParts } from './model.js';
+import { paymentFee } from '../stripe.js';
+
+// Splits a total in two like the bundle amounts: the first half gets the odd cent.
+const halves = (total) => [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100];
+const cents = (n) => Math.round(n * 100) / 100;
+
+// Stripe's fee, or null if it can't be read right now (the roster's
+// "Fill in Stripe fees" button picks those rows up later).
+async function feeOrNull(env, paymentId) {
+  try {
+    return await paymentFee(env, paymentId);
+  } catch (error) {
+    console.error('could not read the Stripe fee', error);
+    return null;
+  }
+}
 
 function timestamp(date = new Date()) {
   // "12/1/2026 10:00:00" in New York time; the sheet reads it as a date-time.
@@ -58,11 +74,14 @@ export async function recordStripeRegistration(env, session) {
     session.custom_fields?.find((field) => field.key === 'full_name')?.text?.value || session.customer_details?.name || '';
   const total = (session.amount_total ?? 0) / 100;
   const keys = bundle ? [meta.series, meta.bundle_with] : [meta.series];
-  const amounts = bundle ? [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100] : [total];
+  const amounts = bundle ? halves(total) : [total];
+  // Columns R (Fee) and S (Net): what Stripe kept and what we receive.
+  const fee = await feeOrNull(env, paymentId);
+  const fees = fee === null ? ['', ''] : bundle ? halves(fee) : [fee];
 
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? `Balboa 1 + 2 bundle (${i + 1} of 2), $${total} in all.` : '';
-    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
+    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:S', [
       timestamp(),
       seriesCell(key),
       meta.role,
@@ -80,6 +99,8 @@ export async function recordStripeRegistration(env, session) {
       '',
       '',
       bundle ? 'Bundle' : 'Series',
+      fees[i],
+      fees[i] === '' ? '' : cents(amounts[i] - fees[i]),
     ]);
   }
   return { recorded: true };
@@ -133,7 +154,7 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
   const amounts = bundle ? [Math.ceil(amount * 50) / 100, Math.floor(amount * 50) / 100] : [amount];
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? ` Balboa 1 + 2 bundle (${i + 1} of 2), $${amount} in all.` : '';
-    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:Q', [
+    await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:S', [
       timestamp(),
       seriesCell(key),
       role,
@@ -151,6 +172,8 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
       safeCell(addedBy || ''),
       safeCell(handedOver),
       bundle ? 'Bundle' : type,
+      0, // no Stripe fee at the door
+      amounts[i],
     ]);
   }
 }
@@ -235,7 +258,7 @@ export async function checkInRegistration(env, { row, seriesKey, timestampSerial
 // rate, paid, method, amount, name, email, payment ID, mode, status, notes,
 // checked in, collected by, handed over, type].
 export async function seriesRegistrations(env, seriesKey, mode) {
-  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:Q']);
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:S']);
   const inSeries = (serial) => typeof serial === 'number' && seriesKeyOf(serial) === seriesKey;
   return rows
     .map((row, index) => ({ row, rowNumber: index + 2 }))
@@ -254,7 +277,39 @@ export async function seriesRegistrations(env, seriesKey, mode) {
       notes: String(row[12] ?? ''),
       checkedIn: String(row[13] ?? '').trim(),
       type: String(row[16] ?? '').trim() || 'Series',
+      paymentId: String(row[9] ?? '').trim(),
+      fee: typeof row[17] === 'number' ? row[17] : null,
+      net: typeof row[18] === 'number' ? row[18] : null,
     }));
+}
+
+// Fills in Fee and Net (columns R and S) for online payments that don't have
+// them yet: rows added before these columns existed, or whose fee Stripe
+// hadn't settled when they were recorded. A bundle's fee is split like its amount.
+export async function fillMissingFees(env, mode) {
+  forgetCachedSheet();
+  const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:S']);
+  const byPayment = new Map(); // payment ID → [{ rowNumber, amount }]
+  rows.forEach((row, index) => {
+    const paymentId = String(row[9] ?? '').trim();
+    if (!paymentId.startsWith('pi_') || String(row[10] ?? '').toLowerCase() !== mode) return;
+    if (typeof row[17] === 'number' || typeof row[6] !== 'number') return;
+    const list = byPayment.get(paymentId) || [];
+    list.push({ rowNumber: index + 2, amount: row[6] });
+    byPayment.set(paymentId, list);
+  });
+  const updates = [];
+  for (const [paymentId, list] of byPayment) {
+    const fee = await feeOrNull(env, paymentId);
+    if (fee === null) continue;
+    const fees = list.length === 2 ? halves(fee) : list.length === 1 ? [fee] : null;
+    if (!fees) continue;
+    list.forEach(({ rowNumber, amount }, i) =>
+      updates.push({ range: `Registrations!R${rowNumber}:S${rowNumber}`, values: [[fees[i], cents(amount - fees[i])]] })
+    );
+  }
+  if (updates.length) await batchUpdate(env, CLASSES_SHEET_ID, updates);
+  return { filled: updates.length, missing: [...byPayment.values()].flat().length - updates.length };
 }
 
 // Door sign-ups already entered for a series, newest first, so organizers can
