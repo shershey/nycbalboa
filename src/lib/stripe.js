@@ -31,7 +31,7 @@ function encodeForm(value, prefix = '', out = new URLSearchParams()) {
   return out;
 }
 
-export async function stripeRequest(env, method, path, params) {
+async function stripeRequest(env, method, path, params) {
   if (!stripeConfigured(env)) throw new StripeNotConfiguredError();
   const response = await fetch(`${API}${path}`, {
     method,
