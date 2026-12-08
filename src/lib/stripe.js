@@ -54,6 +54,19 @@ export function retrieveCheckoutSession(env, sessionId) {
   return stripeRequest(env, 'GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
 }
 
+// Stripe's fee on a payment, in dollars (e.g. 2.91), or null if Stripe hasn't
+// settled it yet or the ID isn't a payment intent.
+export async function paymentFee(env, paymentIntentId) {
+  if (!/^pi_[A-Za-z0-9]+$/.test(String(paymentIntentId))) return null;
+  const intent = await stripeRequest(
+    env,
+    'GET',
+    `/payment_intents/${paymentIntentId}?${encodeURIComponent('expand[]')}=latest_charge.balance_transaction`
+  );
+  const fee = intent?.latest_charge?.balance_transaction?.fee;
+  return typeof fee === 'number' ? fee / 100 : null;
+}
+
 function toHex(buffer) {
   return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

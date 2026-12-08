@@ -73,6 +73,21 @@ const groups = [
 });
 const otherRoles = paid.filter((r) => r.role !== 'Lead' && r.role !== 'Follow').sort(byName).map(toRow);
 const total = paid.reduce((sum, r) => sum + (typeof r.amount === 'number' ? r.amount : 0), 0);
+// After fees: Stripe rows use the Net column; door rows have no Stripe fee.
+const isOnline = (r) => r.paymentId.startsWith('pi_');
+const feesMissing = paid.filter((r) => isOnline(r) && r.fee === null).length;
+const net = paid.reduce((sum, r) => {
+  if (typeof r.net === 'number') return sum + r.net;
+  return sum + (typeof r.amount === 'number' ? r.amount : 0); // fee unknown yet: counted in full
+}, 0);
+const feesResult = Astro.url.searchParams.get('fees');
+const feesNote =
+  feesResult === 'error'
+    ? 'Couldn’t reach Stripe or the sheet. Try again in a minute.'
+    : feesResult !== null
+      ? `Filled in ${feesResult} ${feesResult === '1' ? 'row' : 'rows'}.` +
+        (Number(Astro.url.searchParams.get('feesMissing')) > 0 ? ' Stripe hasn’t settled some fees yet; try again later.' : '')
+      : null;
 const emails = [...new Set(paid.map((r) => r.email).filter((e) => e.includes('@')))];
 const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${shortDay(s.firstClass)}`, current: s.key === series?.key }));
 ---
@@ -96,7 +111,14 @@ const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${sh
 
         <section class="summary">
           <h2>{series.title}</h2>
-          <p>{series.weeks.length} classes from {shortDay(series.firstClass)} · {paid.length} registered · {money(total)} collected</p>
+          <p>{series.weeks.length} classes from {shortDay(series.firstClass)} · {paid.length} registered · {money(total)} collected · {money(net)} after Stripe fees{feesMissing > 0 && ` (${feesMissing} not filled in yet)`}</p>
+          {feesNote && <p class="note">{feesNote}</p>}
+          {feesMissing > 0 && (
+            <form method="post" action="/api/admin/fees" class="fees-form">
+              <input type="hidden" name="series" value={series.key} />
+              <button type="submit" class="button">Fill in Stripe fees ({feesMissing} missing)</button>
+            </form>
+          )}
           {mode === 'test' && <p class="note">Showing test registrations (Stripe is in test mode).</p>}
           {emails.length > 0 && (
             <div class="copy">
@@ -116,7 +138,7 @@ const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${sh
                 {group.people.map((r) => (
                   <li>
                     <span class="person__name">{r.name || '(no name)'}</span>
-                    <span class="person__meta">{r.rate} · {r.how} · {r.amountText}</span>
+                    <span class="person__meta">{r.rate} · {r.how} · {r.amountText}{typeof r.fee === 'number' && r.fee > 0 && ` (${money(r.net ?? r.amount - r.fee)} after fees)`}</span>
                     {r.registered && <span class="person__when">Registered {r.registered}</span>}
                     {r.email && <a class="person__email" href={'mailto:' + r.email}>{r.email}</a>}
                   </li>
@@ -299,6 +321,10 @@ const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${sh
   .person__meta {
     color: var(--muted);
     font-size: 0.88rem;
+  }
+
+  .fees-form {
+    margin: 0.5rem 0;
   }
 
   .person__when {
