@@ -154,17 +154,6 @@ try {
 
   {organizer && <div class="organizer-menu"><AdminNav person={organizer} seriesKey={series?.key} /></div>}
 
-  {slim && series && classes.openSeries.length > 1 && (
-    <nav class="series-tabs" aria-label="Choose a series">
-      {classes.openSeries.map((s) => (
-        <a href={`/classes?series=${s.key}&layout=d#register`} aria-current={s.key === series.key ? 'page' : undefined}>
-          <strong>{s.name}</strong>
-          <span>from {monthDay(s.firstClass)}</span>
-        </a>
-      ))}
-    </nav>
-  )}
-
   {series && (
     <section class:list={['series', layout && `series--${layout}`]} id="register" aria-labelledby="series-title">
       <div class="series__summary">
@@ -371,6 +360,20 @@ try {
           </form>
         )}
       </div>
+    </section>
+  )}
+
+  {slim && series && classes.openSeries.length > 1 && (
+    <section class="series-switch" aria-labelledby="coming-up">
+      <h2 id="coming-up">Coming up</h2>
+      <nav class="series-tabs" aria-label="Choose a series">
+        {classes.openSeries.map((s) => (
+          <a href={`/classes?series=${s.key}&layout=d#register`} aria-current={s.key === series.key ? 'page' : undefined}>
+            <strong>{s.name}</strong>
+            <span>from {monthDay(s.firstClass)}</span>
+          </a>
+        ))}
+      </nav>
     </section>
   )}
 
@@ -1017,9 +1020,9 @@ try {
 
   .series-tabs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 14rem));
     gap: 0.5rem;
-    margin: 2rem 0 -1.5rem;
+    margin: 1rem 0 0;
   }
 
   .series-tabs a {
