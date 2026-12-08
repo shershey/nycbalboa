@@ -29,6 +29,15 @@ export function classDates(weeks) {
     .join(', ');
 }
 
+// The venue as one Google Maps link. Without it, mail apps link bits of the
+// address on their own ("481 8th Ave (34" and "th St" as two links).
+// The map search uses the part before any "(…)" or ", basement…".
+function venueLink(venue) {
+  const query = String(venue ?? '').split('(')[0].replace(/,?\s*basement.*$/i, '').trim().replace(/,$/, '');
+  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  return `<a href="${escapeHtml(href)}">${escapeHtml(venue)}</a>`;
+}
+
 const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there';
 
 // Builds the subject, plain text and HTML for one registration.
@@ -76,7 +85,7 @@ export function buildWelcomeEmail({ name, role, rate, series, settings, online, 
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<p>\s*\{\{schedule\}\}\s*<\/p>/g, scheduleHtml)
     .replace(/<p>\s*\{\{(\w+)\}\}\s*<\/p>/g, (_, key) => (values[key] ? `<p>${escapeHtml(values[key])}</p>` : ''))
-    .replace(/\{\{(\w+)\}\}/g, (_, key) => escapeHtml(values[key] ?? ''))
+    .replace(/\{\{(\w+)\}\}/g, (_, key) => (key === 'venue' ? venueLink(values.venue) : escapeHtml(values[key] ?? '')))
     .replace(/<p>\s*<\/p>/g, '')
     .replace(/<a href=/g, '<a style="color:#7a1f2b;" href=');
 
