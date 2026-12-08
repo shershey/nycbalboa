@@ -301,12 +301,16 @@ try {
               <legend>I’d like to dance</legend>
               {slim && (
                 <div class="balance">
-                  <p class="balance__text">{Math.min(series.registered.Lead, series.caps.Lead)} of {plural(series.caps.Lead, 'lead')} · {Math.min(series.registered.Follow, series.caps.Follow)} of {plural(series.caps.Follow, 'follow')} registered</p>
-                  <div class="balance__bars" aria-hidden="true">
-                    {ROLES.map((role) => (
-                      <span class="balance__bar"><span style={`width: ${series.caps[role] ? Math.min(100, Math.round((series.registered[role] / series.caps[role]) * 100)) : 0}%`}></span></span>
-                    ))}
-                  </div>
+                  {ROLES.map((role) => {
+                    const count = Math.min(series.registered[role], series.caps[role]);
+                    const cap = series.caps[role];
+                    return (
+                      <div class="balance__col" aria-label={`${count} of ${cap} ${role.toLowerCase()}s registered`}>
+                        <p class="balance__text" aria-hidden="true">{count} of {cap} <span>registered</span></p>
+                        <span class="balance__bar" aria-hidden="true"><span style={`width: ${cap ? Math.round((count / cap) * 100) : 0}%`}></span></span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               <div class="choices choices--two">
@@ -1052,19 +1056,22 @@ try {
   }
 
   .balance {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
     margin: 0 0 0.6rem;
   }
 
   .balance__text {
-    margin: 0 0 0.4rem;
+    margin: 0 0 0.35rem;
     color: #4d4540;
     font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
   }
 
-  .balance__bars {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+  .balance__text span {
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
   .balance__bar {
