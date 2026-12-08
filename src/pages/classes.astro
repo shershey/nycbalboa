@@ -54,11 +54,17 @@ const weekRows = (week) => ({
   topic: week.topic,
   topicTbd: week.topicTbd,
 });
-// Layout prototypes for the series box (?layout=a|b|c|c2); anything else = current.
-const layout = ['a', 'b', 'c', 'c2'].includes(params.get('layout') ?? '') ? params.get('layout') : null;
+// Layout prototypes for the series box (?layout=a|b|c|c2|d; d = c2 plus less repetition); anything else = current.
+const layout = ['a', 'b', 'c', 'c2', 'd'].includes(params.get('layout') ?? '') ? params.get('layout') : null;
 const venueShort = settings ? `${settings.venue.split(',')[0]}, near Penn Station` : '';
 const lastWeek = series?.weeks[series.weeks.length - 1];
-const keyFacts = layout === 'c' || layout === 'c2';
+const keyFacts = layout === 'c' || layout === 'c2' || layout === 'd';
+const quietWeeks = layout === 'c2' || layout === 'd';
+const slim = layout === 'd';
+// In layout d the role buttons only say "N left" once spots run low.
+const LOW_SPOTS = 3;
+const spotsText = (left) => (left === 0 ? 'Full' : !slim || left <= LOW_SPOTS ? `${left} left` : '');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const monthDay = (d) => shortDay(d).replace(/^\w+, /, '');
 const seriesTeachers = series
   ? [...new Map(series.weeks.flatMap((w) => orderTeachers(w.teachers)).map((t) => [t.name, t])).values()]
@@ -123,11 +129,17 @@ try {
 ---
 <Layout title="Beginner Classes | NYC Balboa">
   <header class="classes-head">
-    <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
+    {!slim && <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>}
     <h1>Learn Balboa</h1>
-    <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed to start with Balboa 1.</p>
-    <p class="head-teachers">Learn from competition-winning dancers with years of teaching experience.</p>
-    <p class="head-links"><a href="/teachers">Meet the teachers</a> · <a href="/curriculum">What each week covers</a></p>
+    {slim ? (
+      <p class="lede">Six-week beginner series on Wednesdays, taught by competition-winning dancers. No partner or experience needed to start.</p>
+    ) : (
+      <>
+        <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed to start with Balboa 1.</p>
+        <p class="head-teachers">Learn from competition-winning dancers with years of teaching experience.</p>
+        <p class="head-links"><a href="/teachers">Meet the teachers</a> · <a href="/curriculum">What each week covers</a></p>
+      </>
+    )}
     {classes?.running && classes.running.key !== series?.key && (
       <p class="head-now">Now running: {classes.running.name}, week {classes.running.currentWeek} of {classes.running.weeks.length}.</p>
     )}
@@ -141,6 +153,17 @@ try {
   )}
 
   {organizer && <div class="organizer-menu"><AdminNav person={organizer} seriesKey={series?.key} /></div>}
+
+  {slim && series && classes.openSeries.length > 1 && (
+    <nav class="series-tabs" aria-label="Choose a series">
+      {classes.openSeries.map((s) => (
+        <a href={`/classes?series=${s.key}&layout=d#register`} aria-current={s.key === series.key ? 'page' : undefined}>
+          <strong>{s.name}</strong>
+          <span>from {monthDay(s.firstClass)}</span>
+        </a>
+      ))}
+    </nav>
+  )}
 
   {series && (
     <section class:list={['series', layout && `series--${layout}`]} id="register" aria-labelledby="series-title">
@@ -160,8 +183,8 @@ try {
           </dl>
         )}
         {series.level === 2 && (
-          <details class:list={['prereq', { 'prereq--callout': layout === 'c2' }]}>
-            <summary>{layout === 'c2' ? <>Take Balboa 1 first, or have learned its material. <span class="prereq__more">What that means</span></> : 'Prerequisites for Balboa 2'}</summary>
+          <details class:list={['prereq', { 'prereq--callout': quietWeeks }]}>
+            <summary>{quietWeeks ? <>Take Balboa 1 first, or have learned its material. <span class="prereq__more">What that means</span></> : 'Prerequisites for Balboa 2'}</summary>
             <div class="prereq__body"><Balboa2Note /></div>
           </details>
         )}
@@ -183,9 +206,9 @@ try {
         </div>
       )}
 
-      {!layout || layout === 'c2' ? (
-        <div class:list={['series__weeks', { 'weeks--quiet': layout === 'c2' }]}>
-          <h3 class="weeks__title">Week by week{layout === 'c2' && <span class="weeks__hint"> · topics &amp; teachers</span>}</h3>
+      {!layout || quietWeeks ? (
+        <div class:list={['series__weeks', { 'weeks--quiet': quietWeeks }]}>
+          <h3 class="weeks__title">Week by week{quietWeeks && <span class="weeks__hint"> · topics &amp; teachers</span>}</h3>
         <ol class="weeks">
           {series.weeks.map(weekRows).map((week) => (
             <li class:list={{ past: week.past }}>
@@ -266,7 +289,7 @@ try {
         )}
 
         {defaultRole && (
-          <form method="post" action="/api/classes/checkout" data-register-form>
+          <form method="post" action="/api/classes/checkout" data-register-form data-low-spots={slim ? LOW_SPOTS : undefined}>
             <input type="hidden" name="series" value={series.key} />
             {options.length > 1 && (
               <fieldset>
@@ -287,11 +310,21 @@ try {
             {options.length === 1 && <input type="hidden" name="option" value="series" />}
             <fieldset>
               <legend>I’d like to dance</legend>
+              {slim && (
+                <div class="balance">
+                  <p class="balance__text">{plural(series.registered.Lead, 'lead')} · {plural(series.registered.Follow, 'follow')} registered so far</p>
+                  <div class="balance__bars" aria-hidden="true">
+                    {ROLES.map((role) => (
+                      <span class="balance__bar"><span style={`width: ${series.caps[role] ? Math.min(100, Math.round((series.registered[role] / series.caps[role]) * 100)) : 0}%`}></span></span>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div class="choices choices--two">
                 {ROLES.map((role) => (
                   <label class="choice">
                     <input type="radio" name="role" id={'role-' + role} value={role} required disabled={chosen.spotsLeft[role] === 0} data-role />
-                    <span>{role}<em data-spots>{chosen.spotsLeft[role] === 0 ? 'Full' : chosen.spotsLeft[role] + ' left'}</em></span>
+                    <span>{role}<em data-spots>{spotsText(chosen.spotsLeft[role])}</em></span>
                   </label>
                 ))}
               </div>
@@ -341,7 +374,7 @@ try {
     </section>
   )}
 
-  {classes && classes.openSeries.length > 0 && (
+  {!slim && classes && classes.openSeries.length > 0 && (
     <section aria-labelledby="coming-up">
       <h2 id="coming-up">Coming up</h2>
       <div class="strip">
@@ -363,10 +396,16 @@ try {
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
       <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
-      <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot: each series takes {settings.defaultCap} leads and {settings.defaultCap} follows.</p>
+      <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot{slim ? '.' : `: each series takes ${settings.defaultCap} leads and ${settings.defaultCap} follows.`}</p>
       <PriceCards settings={settings} />
-      <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. Drop-ins pay at the door.</p>
-      <FinancialHelp />
+      {slim ? (
+        <p class="fine">You can join a series until week {settings.lastRegistrationWeek} starts.</p>
+      ) : (
+        <>
+          <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. Drop-ins pay at the door.</p>
+          <FinancialHelp />
+        </>
+      )}
     </section>
   )}
 
@@ -397,7 +436,8 @@ try {
         const left = o.spotsLeft[input.value];
         input.disabled = left === 0;
         const spots = input.parentElement?.querySelector('[data-spots]');
-        if (spots) spots.textContent = left === 0 ? 'Full' : `${left} left`;
+        const low = Number(form.getAttribute('data-low-spots') ?? Infinity);
+        if (spots) spots.textContent = left === 0 ? 'Full' : left <= low ? `${left} left` : '';
       });
     }
 
@@ -973,6 +1013,70 @@ try {
   .head-now {
     margin: 0.75rem 0 0;
     color: var(--muted);
+  }
+
+  .series-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.5rem;
+    margin: 2rem 0 -1.5rem;
+  }
+
+  .series-tabs a {
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0.9rem;
+    color: var(--ink);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .series-tabs a span {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .series-tabs a[aria-current='page'] {
+    background: var(--paper-light);
+    border-color: var(--burgundy);
+    box-shadow: inset 0 -3px 0 var(--burgundy);
+  }
+
+  .series-tabs a[aria-current='page'] strong {
+    color: var(--burgundy);
+  }
+
+  .balance {
+    margin: 0 0 0.6rem;
+  }
+
+  .balance__text {
+    margin: 0 0 0.4rem;
+    color: #4d4540;
+    font-size: 0.92rem;
+  }
+
+  .balance__bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .balance__bar {
+    display: block;
+    height: 0.35rem;
+    overflow: hidden;
+    background: rgba(189, 145, 69, 0.18);
+    border-radius: 999px;
+  }
+
+  .balance__bar span {
+    display: block;
+    height: 100%;
+    background: var(--brass);
+    border-radius: 999px;
   }
 
   .keyfacts {
