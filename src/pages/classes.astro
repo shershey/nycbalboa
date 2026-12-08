@@ -54,6 +54,14 @@ const weekRows = (week) => ({
   topic: week.topic,
   topicTbd: week.topicTbd,
 });
+// Layout prototypes for the series box (?layout=a|b|c); anything else = current.
+const layout = ['a', 'b', 'c'].includes(params.get('layout') ?? '') ? params.get('layout') : null;
+const venueShort = settings ? `${settings.venue.split(',')[0]}, near Penn Station` : '';
+const lastWeek = series?.weeks[series.weeks.length - 1];
+const monthDay = (d) => shortDay(d).replace(/^\w+, /, '');
+const seriesTeachers = series
+  ? [...new Map(series.weeks.flatMap((w) => orderTeachers(w.teachers)).map((t) => [t.name, t])).values()]
+  : [];
 const onList = Astro.cookies.get(LIST_COOKIE)?.value === '1';
 const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
@@ -134,13 +142,22 @@ try {
   {organizer && <div class="organizer-menu"><AdminNav person={organizer} seriesKey={series?.key} /></div>}
 
   {series && (
-    <section class="series" id="register" aria-labelledby="series-title">
+    <section class:list={['series', layout && `series--${layout}`]} id="register" aria-labelledby="series-title">
       <div class="series__summary">
         <span class:list={['status-chip', { door: series.pricing === 'door' }]}>
           {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
         </span>
         <h2 id="series-title">{series.title}</h2>
-        <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}</p>
+        {layout !== 'c' && (
+          <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}{layout === 'b' && <> · {venueShort}</>}</p>
+        )}
+        {layout === 'c' && (
+          <dl class="keyfacts">
+            <div><dt>When</dt><dd>Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)}<br /><span class="keyfacts__sub">{monthDay(series.firstClass)} – {monthDay(lastWeek.startsAt)} · {series.weeks.length} weeks</span></dd></div>
+            <div><dt>Where</dt><dd>{venueShort}<br /><a class="keyfacts__sub" href="/weekly-practice">Address and directions</a></dd></div>
+            <div><dt>Teachers</dt><dd>{seriesTeachers.length === 0 ? <span class="tbd">To be announced</span> : seriesTeachers.map((t, i) => <>{i > 0 && (i === seriesTeachers.length - 1 ? ' & ' : ', ')}{t.href ? <a href={t.href}>{t.name}</a> : t.name}</>)}</dd></div>
+          </dl>
+        )}
         {series.level === 2 && (
           <details class="prereq">
             <summary>Prerequisites for Balboa 2</summary>
@@ -149,13 +166,25 @@ try {
         )}
       </div>
 
-      <div class="series__details">
-        <p class="facts">{settings.venue} · <a href="/weekly-practice">How to find it</a></p>
-        <RoleMeters series={series} />
-      </div>
+      {!layout && (
+        <div class="series__details">
+          <p class="facts">{settings.venue} · <a href="/weekly-practice">How to find it</a></p>
+          <RoleMeters series={series} />
+        </div>
+      )}
+      {layout === 'a' && (
+        <div class="series__details">
+          <details class="more">
+            <summary>Where</summary>
+            <div class="more__body"><p class="facts">{settings.venue} · <a href="/weekly-practice">How to find it</a></p></div>
+          </details>
+          <RoleMeters series={series} />
+        </div>
+      )}
 
-      <div class="series__weeks">
-        <h3 class="weeks__title">Week by week</h3>
+      {!layout ? (
+        <div class="series__weeks">
+          <h3 class="weeks__title">Week by week</h3>
         <ol class="weeks">
           {series.weeks.map(weekRows).map((week) => (
             <li class:list={{ past: week.past }}>
@@ -178,7 +207,39 @@ try {
         {series.skippedDates.length > 0 && (
           <p class="fine">No class {series.skippedDates.map((d) => shortDay(d)).join(', ')}, so the series ends a week later.</p>
         )}
-      </div>
+        </div>
+      ) : (
+        <div class="series__weeks">
+          <details class="more">
+            <summary>{layout === 'a' ? 'When, what & who' : layout === 'b' ? 'Details: address, dates, topics & teachers' : 'Week by week: topics & teachers'}</summary>
+            <div class="more__body">
+              {layout === 'b' && <p class="facts more__venue">{settings.venue} · <a href="/weekly-practice">How to find it</a></p>}
+        <ol class="weeks">
+          {series.weeks.map(weekRows).map((week) => (
+            <li class:list={{ past: week.past }}>
+              <span class="weeks__date"><small>Week {week.number}</small>{week.date}</span>
+              <span class="weeks__what">
+                <a class:list={['weeks__topic', { tbd: week.topicTbd }]} href={`/curriculum#balboa-${series.level}-week-${week.number}`}>{week.topicTbd ? 'Topic coming soon' : week.topic}</a>
+                <span class="weeks__teachers">
+                  {week.teachers.length === 0 && <span class="tbd">Teachers TBD</span>}
+                  {week.teachers.map((teacher, i) => (
+                    <>
+                      {i > 0 && ' & '}
+                      {teacher.href ? <a href={teacher.href}>{teacher.name}</a> : teacher.name}
+                    </>
+                  ))}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        {series.skippedDates.length > 0 && (
+          <p class="fine">No class {series.skippedDates.map((d) => shortDay(d)).join(', ')}, so the series ends a week later.</p>
+        )}
+            </div>
+          </details>
+        </div>
+      )}
 
       <div class="register">
         <h3>Register</h3>
@@ -862,6 +923,14 @@ try {
       border-right: 0;
     }
 
+    .series.series--c {
+      grid-template-areas:
+        'summary'
+        'weeks'
+        'register';
+    }
+
+
     .series > .series__summary {
       padding-bottom: 1.5rem;
     }
@@ -881,6 +950,15 @@ try {
       border-top: 1px solid var(--border);
       border-right: 0;
     }
+    .series.series--c > .series__summary {
+      padding-bottom: 0.25rem;
+    }
+
+    .series.series--c > .series__weeks {
+      padding-top: 0;
+      padding-bottom: 1rem;
+      border-top: 0;
+    }
   }
   .head-teachers {
     margin: 0.75rem 0 0;
@@ -894,6 +972,62 @@ try {
   .head-now {
     margin: 0.75rem 0 0;
     color: var(--muted);
+  }
+
+  .keyfacts {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0.8rem 0 0;
+  }
+
+  .keyfacts > div {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .keyfacts dt {
+    padding-top: 0.2rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .keyfacts dd {
+    margin: 0;
+    color: #4d4540;
+    line-height: 1.45;
+  }
+
+  .keyfacts__sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .more {
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+  }
+
+  .more + :global(.meters) {
+    margin-top: 0.6rem;
+  }
+
+  .more summary {
+    padding: 0.55rem 0;
+    color: var(--burgundy);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .more__body {
+    padding-top: 0.3rem;
+  }
+
+  .more__venue {
+    margin: 0 0 0.8rem;
   }
 
   .prereq {
