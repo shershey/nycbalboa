@@ -64,7 +64,11 @@ export async function paymentFee(env, paymentIntentId) {
   const charges = await stripeRequest(env, 'GET', `/charges?${query}`);
   const charge = charges?.data?.find((c) => c.status === 'succeeded') ?? charges?.data?.[0];
   const fee = charge?.balance_transaction?.fee;
-  return typeof fee === 'number' ? fee / 100 : null;
+  if (typeof fee === 'number') return fee / 100;
+  // Say why, so the roster can show it.
+  if (!charge) throw new Error(`Stripe has no charge for ${paymentIntentId}`);
+  if (!charge.balance_transaction) throw new Error(`Stripe hasn't settled the fee for ${paymentIntentId} yet`);
+  throw new Error(`Stripe returned no fee for ${paymentIntentId}`);
 }
 
 function toHex(buffer) {
