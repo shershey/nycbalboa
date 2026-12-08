@@ -40,11 +40,11 @@
     <p>Already know a few basics or fancy moves? Wednesday Practice is one of the friendliest places to improve.</p>
     <dl class="practice-times">
       <div>
-        <dt>7:30–8:30</dt>
+        <dt>8–9</dt>
         <dd>Open practice and informal help</dd>
       </div>
       <div>
-        <dt>8:30–9:30</dt>
+        <dt>9–10</dt>
         <dd>Hosts answer questions and work through material</dd>
       </div>
     </dl>
