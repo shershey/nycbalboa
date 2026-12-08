@@ -1,0 +1,348 @@
+---
+// PROTOTYPE (branch claude/homepage-cards, not for merge): three ways to show
+// "who runs what" on the homepage. Picked with ?cards=a|b|c (with ?preview=classes).
+//   a = "Labeled stack": today's cards, top line = who runs it, plus a small Lolly card
+//   b = "One board": one "Learn Balboa in NYC" card, a row per organizer
+//   c = "Start here": cards ordered by commitment (try once → learn from scratch → more)
+// Everything comes from the classes sheet and the calendar; only the short
+// descriptive lines below are written here.
+import { CALENDAR_TIME_ZONE } from '../lib/google-calendar.js';
+import { shortDay, timeRange } from '../lib/classes/model.js';
+import CopyEmail from './CopyEmail.astro';
+
+const { variant = 'a', classes, signups = [], lolly } = Astro.props;
+
+const series = classes?.featured;
+const first = series?.weeks[0];
+const venue = classes?.settings?.venue?.split(',')[0] || 'New Yorker Hotel';
+const classWhen = series ? `${series.started ? 'Started' : 'Starts'} ${shortDay(series.firstClass)}` : '';
+const classTime = first ? timeRange(first.startsAt, first.endsAt) : '7–8pm';
+
+const day = new Intl.DateTimeFormat('en-US', { timeZone: CALENDAR_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' });
+const time = new Intl.DateTimeFormat('en-US', { timeZone: CALENDAR_TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+const short = (date) => time.format(date).replace(':00', '').replace(' ', '').toLowerCase();
+const range = (e) => `${short(e.start)}–${short(e.end)}`;
+const ysbdFacts = (e) => [day.format(e.start), range(e), e.instructor && `with ${e.instructor}`].filter(Boolean).join(' · ');
+const lollyPlace = lolly?.location?.replace(/^Studios? 353.*/i, 'Studio 353') || 'Studio 353';
+const lollyFacts = lolly ? `${day.format(lolly.start)} · ${range(lolly)} · ${lollyPlace}` : '';
+const LOLLY_LINE = 'Starts with a 30-minute beginner taster. No partner needed.';
+const YSBD_URL = 'https://www.youshouldbedancing.nyc/swing-dance-program';
+---
+
+{variant === 'a' && (
+  <div class="hc">
+    {series && (
+      <article class="hc-card hc-card--ours">
+        <div class="hc-card__body">
+          <span class="hc-org">NYC Balboa</span>
+          <h2>{series.title}</h2>
+          <span class="hc-facts">{classWhen} · {series.weeks.length} Wednesdays, {classTime}</span>
+          <span class="hc-facts">{venue}, right before Wednesday Practice · No partner needed</span>
+        </div>
+        <a class="hc-button" href="/classes">See classes</a>
+      </article>
+    )}
+    {lolly && (
+      <article class="hc-card hc-card--slim hc-card--lolly">
+        <div class="hc-card__body">
+          <span class="hc-org">Lolly Balboa Social <span class="hc-tag">Drop in</span></span>
+          <strong class="hc-slim-title">Beginner taster + social</strong>
+          <span class="hc-facts">{lollyFacts}</span>
+          <span class="hc-facts hc-facts--note">{LOLLY_LINE}</span>
+        </div>
+        <a class="hc-link" href="/socials">Details <span aria-hidden="true">→</span></a>
+      </article>
+    )}
+    {signups.length > 0 && (
+      <article class="hc-card hc-card--list hc-card--ysbd">
+        <span class="hc-org">You Should Be Dancing</span>
+        <h2 class="hc-h2-small">Classes &amp; workshops</h2>
+        <ul>
+          {signups.map((e) => (
+            <li>
+              <div class="hc-row"><strong>{e.title}</strong><span>{ysbdFacts(e)}</span></div>
+              <a class="hc-link" href={e.signupUrl} target="_blank" rel="noopener">Sign up <span aria-hidden="true">→</span></a>
+            </li>
+          ))}
+        </ul>
+      </article>
+    )}
+  </div>
+)}
+
+{variant === 'b' && (
+  <div class="hc">
+    <article class="hc-card hc-card--list hc-board">
+      <span class="hc-eyebrow">Classes this season</span>
+      <h2>Learn Balboa in NYC</h2>
+
+      {series && (
+        <section class="hc-group hc-group--ours">
+          <span class="hc-org">NYC Balboa · our classes</span>
+          <div class="hc-feature">
+            <div class="hc-row">
+              <strong>{series.title}</strong>
+              <span>{classWhen} · {series.weeks.length} Wednesdays, {classTime}</span>
+              <span>{venue}, right before Wednesday Practice · No partner needed</span>
+            </div>
+            <a class="hc-button" href="/classes">See classes</a>
+          </div>
+        </section>
+      )}
+
+      {lolly && (
+        <section class="hc-group">
+          <span class="hc-org">Lolly Balboa Social <span class="hc-tag">Drop in</span></span>
+          <ul>
+            <li>
+              <div class="hc-row"><strong>Beginner taster + social</strong><span>{lollyFacts}</span></div>
+              <a class="hc-link" href="/socials">Details <span aria-hidden="true">→</span></a>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {signups.length > 0 && (
+        <section class="hc-group">
+          <span class="hc-org">You Should Be Dancing</span>
+          <ul>
+            {signups.map((e) => (
+              <li>
+                <div class="hc-row"><strong>{e.title}</strong><span>{ysbdFacts(e)}</span></div>
+                <a class="hc-link" href={e.signupUrl} target="_blank" rel="noopener">Sign up <span aria-hidden="true">→</span></a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p class="hc-foot">Teaching Balboa in NYC? Email <CopyEmail /> and we'll list it.</p>
+    </article>
+  </div>
+)}
+
+{variant === 'c' && (
+  <div class="hc">
+    <h2 class="hc-section-title">Where to start</h2>
+    <div class="hc-steps">
+      {lolly && (
+        <article class="hc-card hc-step">
+          <span class="hc-step__kicker">Try it once</span>
+          <span class="hc-org">Lolly Balboa Social</span>
+          <strong class="hc-slim-title">Beginner taster + social</strong>
+          <span class="hc-facts">{lollyFacts}</span>
+          <span class="hc-facts hc-facts--note">{LOLLY_LINE}</span>
+          <a class="hc-link hc-step__link" href="/socials">Details <span aria-hidden="true">→</span></a>
+        </article>
+      )}
+      {series && (
+        <article class="hc-card hc-step hc-step--ours">
+          <span class="hc-step__kicker">Learn from scratch</span>
+          <span class="hc-org">NYC Balboa</span>
+          <strong class="hc-slim-title">{series.title}</strong>
+          <span class="hc-facts">{classWhen} · {series.weeks.length} Wednesdays, {classTime}</span>
+          <span class="hc-facts hc-facts--note">{venue}, right before Wednesday Practice. No partner needed.</span>
+          <a class="hc-button hc-step__link" href="/classes">See classes</a>
+        </article>
+      )}
+    </div>
+    {signups.length > 0 && (
+      <article class="hc-card hc-card--list hc-card--ysbd">
+        <span class="hc-step__kicker">More classes around town</span>
+        <span class="hc-org">You Should Be Dancing</span>
+        <ul>
+          {signups.map((e) => (
+            <li>
+              <div class="hc-row"><strong>{e.title}</strong><span>{ysbdFacts(e)}</span></div>
+              <a class="hc-link" href={e.signupUrl} target="_blank" rel="noopener">Sign up <span aria-hidden="true">→</span></a>
+            </li>
+          ))}
+        </ul>
+        <a class="hc-more" href={YSBD_URL} target="_blank" rel="noopener">All YSBD swing classes <span aria-hidden="true">→</span></a>
+      </article>
+    )}
+  </div>
+)}
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .hc { margin-bottom: 2rem; }
+
+  .hc-card {
+    margin-bottom: 1rem;
+    padding: 1.3rem clamp(1.1rem, 4vw, 1.75rem);
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--brass);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .hc-card--ours, .hc-step--ours { border-top-color: var(--burgundy); }
+  .hc-card--lolly { border-top-color: var(--sage); }
+
+  .hc-card--ours, .hc-card--slim {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.9rem 1.5rem;
+    align-items: end;
+  }
+
+  .hc-card--slim { padding-block: 1rem; }
+
+  .hc-card__body { display: grid; min-width: 0; }
+
+  .hc-org, .hc-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .hc-card--ours .hc-org, .hc-group--ours .hc-org, .hc-step--ours .hc-org { color: var(--burgundy); }
+
+  .hc-tag {
+    padding: 0.1rem 0.45rem;
+    color: var(--ink);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    background: rgba(131, 43, 66, 0.08);
+    border-radius: 1rem;
+  }
+
+  .hc h2 {
+    margin: 0.35rem 0 0.25rem;
+    padding: 0;
+    border: 0;
+    color: var(--burgundy-dark);
+    font-size: clamp(1.5rem, 4.5vw, 1.95rem);
+    line-height: 1.1;
+  }
+
+  .hc h2::before { display: none; }
+  .hc .hc-h2-small { font-size: clamp(1.3rem, 4vw, 1.6rem); margin-bottom: 0.5rem; }
+
+  .hc-slim-title {
+    margin-top: 0.25rem;
+    color: var(--burgundy-dark);
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .hc-facts { margin-top: 0.3rem; color: #4d4540; font-size: 0.95rem; }
+  .hc-facts--note { color: var(--muted); font-size: 0.9rem; }
+
+  .hc-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 1.5rem;
+    color: var(--paper-light);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+    background: var(--burgundy);
+    border-radius: 0.3rem;
+  }
+
+  .hc-button:hover { color: var(--paper-light); background: var(--burgundy-dark); }
+
+  .hc-link {
+    color: var(--burgundy);
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .hc-link:hover { color: var(--burgundy-dark); text-decoration: underline; }
+
+  .hc ul { margin: 0; padding: 0; list-style: none; }
+
+  .hc li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 1.25rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .hc-row { display: grid; min-width: 0; }
+  .hc-row strong { color: var(--ink); font-size: 1.02rem; line-height: 1.3; }
+  .hc-row span { color: #4d4540; font-size: 0.9rem; }
+
+  .hc-card--list { padding-bottom: 0.5rem; }
+  .hc-card--list > .hc-org { margin-top: 0.1rem; }
+
+  /* B: one board */
+  .hc-board { border-top-color: var(--burgundy); }
+  .hc-group { margin-top: 1rem; }
+  .hc-group > .hc-org { margin-bottom: 0.35rem; }
+
+  .hc-feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.9rem 1.5rem;
+    align-items: end;
+    padding: 0.9rem 1rem;
+    background: rgba(131, 43, 66, 0.05);
+    border-left: 3px solid var(--burgundy);
+    border-radius: 0 0.35rem 0.35rem 0;
+  }
+
+  .hc-feature .hc-row strong { color: var(--burgundy-dark); font-family: 'Newsreader', Georgia, serif; font-size: 1.4rem; font-weight: 600; }
+
+  .hc-foot { margin: 0.6rem 0 0.4rem; color: var(--muted); font-size: 0.82rem; }
+
+  /* C: start here */
+  .hc .hc-section-title { margin: 0 0 0.75rem; font-size: clamp(1.4rem, 4vw, 1.75rem); }
+
+  .hc-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .hc-step { display: flex; flex-direction: column; margin: 0; }
+  .hc-step:not(.hc-step--ours) { border-top-color: var(--sage); }
+
+  .hc-step__kicker {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: var(--ink);
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.05rem;
+    font-style: italic;
+  }
+
+  .hc-step .hc-facts--note { margin-bottom: 0.9rem; }
+  .hc-step__link { margin-top: auto; padding-top: 0.9rem; align-self: flex-start; }
+  .hc-step .hc-button.hc-step__link { margin-top: auto; padding: 0.7rem 1.3rem; }
+  .hc-step .hc-button { margin-top: 1rem; }
+
+  .hc-more {
+    display: inline-block;
+    margin: 0.4rem 0 0.6rem;
+    color: var(--burgundy);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  @media (max-width: 620px) {
+    .hc-card--ours, .hc-card--slim, .hc-feature { grid-template-columns: 1fr; }
+    .hc-card--slim .hc-link { justify-self: start; }
+    .hc-card--ours .hc-button, .hc-feature .hc-button { width: 100%; }
+    .hc-steps { grid-template-columns: 1fr; }
+    .hc-step .hc-button { width: 100%; }
+  }
+</style>

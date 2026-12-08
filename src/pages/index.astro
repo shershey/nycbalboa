@@ -6,6 +6,7 @@ import { Content } from '../content/homepage.md';
 import { CALENDAR_TIME_ZONE, getUpcomingEvents, ysbdSignups } from '../lib/google-calendar.js';
 import HomeYsbdCard from '../components/HomeYsbdCard.astro';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
+import HomeCardsPrototype from '../components/HomeCardsPrototype.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
@@ -26,6 +27,9 @@ const [{ events: calendarEvents, error: calendarError }, classes] = await Promis
 const weekAhead = Date.now() + 7 * 86400000;
 const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
 const signups = showClasses ? ysbdSignups(calendarEvents) : [];
+// PROTOTYPE: ?cards=a|b|c swaps the cards above for one of three layouts.
+const cardsVariant = showClasses ? Astro.url.searchParams.get('cards') : null;
+const lolly = calendarEvents.find((event) => /lolly/i.test(event.title));
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
@@ -99,8 +103,14 @@ const eventTime = (event) => {
       </div>
     </div>
     <div class="home-main">
-      {classes?.featured && <HomeClassCard classes={classes} />}
-      {signups.length > 0 && <HomeYsbdCard events={signups} />}
+      {cardsVariant ? (
+        <HomeCardsPrototype variant={cardsVariant} classes={classes} signups={signups} lolly={lolly} />
+      ) : (
+        <>
+          {classes?.featured && <HomeClassCard classes={classes} />}
+          {signups.length > 0 && <HomeYsbdCard events={signups} />}
+        </>
+      )}
       {showClasses ? (
         // Classes preview: the class card above replaces homepage.md's first
         // paragraph (its "New to Balboa?" line). At launch, delete that paragraph.
