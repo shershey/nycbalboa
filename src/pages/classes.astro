@@ -14,7 +14,7 @@ import { Content } from '../content/classes.md';
 import { Content as RolesHelp } from '../content/classes-roles.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
-import { CLASSES_PUBLIC, RATES, ROLES } from '../lib/classes/config.js';
+import { CLASSES_PUBLIC, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
 import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 import { stripeConfigured } from '../lib/stripe.js';
@@ -67,6 +67,7 @@ const problems = {
   'stripe-not-set-up': 'Online payment isn’t set up yet (no Stripe key on this site).',
   unavailable: 'The class schedule is temporarily unavailable. Please try again in a minute.',
   'waitlist-form': 'Please enter your name and email to join the waitlist.',
+  waiver: 'Please read the class waiver and tick “I agree” to register.',
 };
 const problem = problems[params.get('problem') ?? ''];
 
@@ -246,6 +247,10 @@ try {
               <strong data-total-display>{money(chosen.prices.Regular)}</strong>
             </div>
             <FinancialHelp />
+            <label class="agree">
+              <input type="checkbox" name="waiver" value={WAIVER_VERSION} required />
+              <span>I’ve read and agree to the <a href="/waiver" target="_blank">class waiver</a>.</span>
+            </label>
             <button class="button" type="submit">Continue to payment</button>
             <p class="fine">
               Secure checkout by Stripe. No account needed: pay with a card, Apple Pay or Google Pay.
@@ -512,6 +517,23 @@ try {
     padding: 0.75rem 0.9rem;
     font-size: 0.92rem;
     border-radius: 0.3rem;
+  }
+
+  .agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .agree input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--burgundy);
   }
 
   .message--problem {
