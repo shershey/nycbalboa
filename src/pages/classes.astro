@@ -14,7 +14,7 @@ import { Content } from '../content/classes.md';
 import { Content as RolesHelp } from '../content/classes-roles.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
-import { CLASSES_PUBLIC, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
+import { CLASSES_PUBLIC, LIST_COOKIE, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
 import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 import { stripeConfigured } from '../lib/stripe.js';
@@ -53,6 +53,7 @@ const weekRows = (week) => ({
   topic: week.topic,
   topicTbd: week.topicTbd,
 });
+const onList = Astro.cookies.get(LIST_COOKIE)?.value === '1';
 const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
 
@@ -251,6 +252,14 @@ try {
               <input type="checkbox" name="waiver" value={WAIVER_VERSION} required />
               <span>I’ve read and agree to the <a href="/waiver" target="_blank">class waiver</a>.</span>
             </label>
+            {onList ? (
+              <p class="fine">You’re already on our email list for future classes and events.</p>
+            ) : (
+              <label class="agree">
+                <input type="checkbox" name="announcements" value="yes" />
+                <span>Email me about future classes and events. <small>Unsubscribe any time.</small></span>
+              </label>
+            )}
             <button class="button" type="submit">Continue to payment</button>
             <p class="fine">
               Secure checkout by Stripe. No account needed: pay with a card, Apple Pay or Google Pay.

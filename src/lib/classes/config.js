@@ -27,3 +27,7 @@ export const CONTACT_HREF = `mailto:${CONTACT_EMAIL}`;
 // date whenever the waiver's wording changes, so the Registrations sheet
 // (column T) shows which version each person agreed to.
 export const WAIVER_VERSION = '2026-12-08';
+
+// Remembers on this device that someone joined the announcements list, so
+// /classes says "You're on our email list" instead of showing the box again.
+export const LIST_COOKIE = 'nycb_list';

@@ -19,12 +19,13 @@ When you register for a beginner series, we collect:
 - the **series** (Balboa 1, Balboa 2 or both), your **role** (lead or follow) and the **price** you chose
 - the **amount paid**, the **payment method** and the **date**
 - that you agreed to the [class waiver](/waiver), which version, and when
+- whether you asked to hear about future classes and events
 
 **Payments** are handled by **Stripe**. Your card details go directly to Stripe; we never see or store them. Stripe’s privacy policy applies to the payment itself.
 
 If you **sign up at the door**, an organizer records the same details (your email is optional). If you join a **waitlist**, we keep your name, email and role so we can contact you if a spot opens.
 
-We use this information to run the classes: keeping track of who’s registered, balancing leads and follows, contacting you about the class (for example, a change of time or a waitlist spot), and keeping basic records of the money we collect and pay out to teachers. We don’t add you to a mailing list or send marketing email.
+We use this information to run the classes: keeping track of who’s registered, balancing leads and follows, sending you a welcome email with the class details, contacting you about the class (for example, a change of time or a waitlist spot), and keeping basic records of the money we collect and pay out to teachers. We only add you to our email list for future classes and events if you tick the box asking for that (it starts unticked), and every one of those emails has an unsubscribe link.
 
 ## Where it’s kept
 
@@ -39,13 +40,14 @@ Organizers who take sign-ups at the door sign in with their Google account. We r
 The site sets only a few cookies, all needed for it to work:
 
 - one that remembers when someone is previewing pages that aren’t public yet
+- one that remembers you joined our email list, so the registration form doesn’t ask again
 - for organizers, one that keeps them signed in to the door page, plus a short-lived one used during Google sign-in
 
 Stripe sets its own cookies on its checkout page.
 
 ## Sharing
 
-We don’t sell or rent your information, and we don’t share it with anyone except the services that make the site work: Stripe (payments), Google (the class sheet and organizer sign-in) and Cloudflare (hosting). Teachers and organizers see the class list so they can run the class.
+We don’t sell or rent your information, and we don’t share it with anyone except the services that make the site work: Stripe (payments), Google (the class sheet and organizer sign-in), Cloudflare (hosting) and Resend (which sends our welcome email and keeps our email list). Teachers and organizers see the class list so they can run the class.
 
 ## How long we keep it
 

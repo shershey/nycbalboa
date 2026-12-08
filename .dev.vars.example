@@ -18,3 +18,7 @@ CLASSES_SAMPLE_DATA=true
 # GOOGLE_OAUTH_CLIENT_ID=...apps.googleusercontent.com
 # GOOGLE_OAUTH_CLIENT_SECRET=...
 # SESSION_SECRET=any-long-random-string
+
+# Welcome email after registering (Resend, sending from hello@nycbalboa.com).
+# Leave unset locally to send nothing.
+# RESEND_API_KEY=re_...

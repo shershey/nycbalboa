@@ -8,6 +8,8 @@ import { loadClasses, longDay, timeRange } from '../../lib/classes/model.js';
 import { getEnv } from '../../lib/classes/preview.js';
 import CopyEmail from '../../components/CopyEmail.astro';
 import { recordStripeRegistration } from '../../lib/classes/registrations.js';
+import { LIST_COOKIE } from '../../lib/classes/config.js';
+import { afterRegistration } from '../../lib/classes/mailing-list.js';
 import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -28,7 +30,9 @@ try {
 const paid = session?.payment_status === 'paid';
 if (paid) {
   try {
-    await recordStripeRegistration(env, session);
+    const { welcome } = await recordStripeRegistration(env, session);
+    // Sent after the page is on its way, so the student never waits for it.
+    if (welcome) afterRegistration(Astro.locals, env, welcome);
   } catch (error) {
     // The webhook will retry; the student still sees their confirmation.
     console.error('classes thanks: could not record the registration', error);
@@ -44,6 +48,9 @@ if (paid) {
 }
 
 const meta = session?.metadata ?? {};
+// They asked for announcements: remember it so /classes doesn't ask again.
+const joinedList = paid && meta.announcements === 'yes';
+if (joinedList) Astro.cookies.set(LIST_COOKIE, '1', { path: '/', maxAge: 60 * 60 * 24 * 365 * 2, sameSite: 'lax' });
 const nextWeek = series?.weeks.find((week) => week.endsAt > new Date());
 ---
 <Layout title="You're registered | NYC Balboa">
@@ -62,6 +69,7 @@ const nextWeek = series?.weeks.find((week) => week.endsAt > new Date());
         {venue && <li><strong>Where:</strong> {venue}. <a href="/weekly-practice">How to find the studio</a>.</li>}
         <li><strong>Wear:</strong> comfortable clothes and shoes that slide a little on a wood floor.</li>
         <li><strong>Stay after class</strong> for <a href="/weekly-practice">Wednesday Practice</a> to try out what you learned.</li>
+        {joinedList && <li>You’re on our email list for future classes and events.</li>}
         {session.customer_details?.email && <li>Your receipt is on its way to {session.customer_details.email}.</li>}
       </ul>
       <p><a href="/classes">Back to classes</a></p>

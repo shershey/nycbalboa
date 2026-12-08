@@ -62,6 +62,8 @@ export async function POST(context) {
     class: bundle ? 'Balboa 1 + 2' : series.name,
     waiver: WAIVER_VERSION,
     waiver_agreed_at: waiverAgreedAt,
+    // "Email me about future classes and events" (unticked by default).
+    announcements: form.get('announcements') === 'yes' ? 'yes' : 'no',
   };
 
   try {
