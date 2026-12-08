@@ -9,7 +9,27 @@
   <p class="begin-lede">New to Balboa in NYC? We’ve got you covered. No partner or prior experience required.</p>
 </header>
 
-<h2 class="step-heading"><span class="step-number">01</span> Start here: pick one</h2>
+<h2 class="step-heading" id="try"><span class="step-number">01</span> Curious? Try it once</h2>
+
+<p class="step-intro">Not sure yet? Drop in to a short taster before a social and dance the rest of the night. No sign-up, no commitment.</p>
+
+<section class="path-grid" aria-label="Ways to try Balboa once">
+  <article class="path-card">
+    <p class="path-label">One evening</p>
+    <h2>Lolly Balboa Social</h2>
+    <p>A cozy monthly Friday social at Studio 353 that starts with a 30-minute beginner taster at 7pm. Come solo or bring a friend.</p>
+    <a class="path-link" href="/calendar">See the next date <span aria-hidden="true">→</span></a>
+  </article>
+
+  <article class="path-card">
+    <p class="path-label">Now and then</p>
+    <h2>A lesson before a live-music night</h2>
+    <p>Some special events, like slow-Bal nights with a band, open with a short beginner lesson. We note it on the Calendar when they do.</p>
+    <a class="path-link" href="/calendar">See the Calendar <span aria-hidden="true">→</span></a>
+  </article>
+</section>
+
+<h2 class="step-heading" id="learn"><span class="step-number">02</span> Learn from zero: pick one</h2>
 
 <p class="step-intro">Both are a great way to start from zero. The difference is the format: an hour a week for six weeks, or an intensive weekend.</p>
 
@@ -38,7 +58,7 @@
   </article>
 </section>
 
-<h2 class="step-heading"><span class="step-number">02</span> Keep building</h2>
+<h2 class="step-heading" id="keep-going"><span class="step-number">03</span> Already dancing? Keep building</h2>
 
 <section class="path-grid" aria-label="Ways to keep learning">
   <article class="path-card">
@@ -59,7 +79,7 @@
   </article>
 </section>
 
-<h2 class="step-heading"><span class="step-number">03</span> Practice and get feedback</h2>
+<h2 class="step-heading" id="practice"><span class="step-number">04</span> Practice and get feedback</h2>
 
 <section class="path-grid" aria-label="Ways to practice">
   <article class="path-card">
