@@ -6,7 +6,6 @@
 export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
-import RoleMeters from '../components/classes/RoleMeters.astro';
 import AdminNav from '../components/admin/AdminNav.astro';
 import FinancialHelp from '../components/classes/FinancialHelp.astro';
 import PriceCards from '../components/classes/PriceCards.astro';
@@ -54,6 +53,17 @@ const weekRows = (week) => ({
   topic: week.topic,
   topicTbd: week.topicTbd,
 });
+// Short venue for the series facts; the full address is on /weekly-practice.
+const venueShort = settings ? `${settings.venue.split(',')[0]}, near Penn Station` : '';
+const lastWeek = series?.weeks[series.weeks.length - 1];
+// The role buttons only say "N left" once spots run low; the counts above
+// them always show how many leads and follows have registered.
+const LOW_SPOTS = 3;
+const spotsText = (left) => (left === 0 ? 'Full' : left <= LOW_SPOTS ? `${left} left` : '');
+const monthDay = (d) => shortDay(d).replace(/^\w+, /, '');
+const seriesTeachers = series
+  ? [...new Map(series.weeks.flatMap((w) => orderTeachers(w.teachers)).map((t) => [t.name, t])).values()]
+  : [];
 const onList = Astro.cookies.get(LIST_COOKIE)?.value === '1';
 const roleNoun = { Lead: 'lead', Follow: 'follow' };
 const rolePlural = { Lead: 'Leads', Follow: 'Follows' };
@@ -114,11 +124,8 @@ try {
 ---
 <Layout title="Beginner Classes | NYC Balboa">
   <header class="classes-head">
-    <p class="eyebrow">Beginner Balboa 1 &amp; 2{firstWeek ? ` · Wednesdays ${timeRange(firstWeek.startsAt, firstWeek.endsAt)}` : ''}</p>
     <h1>Learn Balboa</h1>
-    <p class="lede">Beginner Balboa 1 and Beginner Balboa 2 are 6-week series that take turns, so a new Balboa 1 starts every 12 weeks. Take both together and save with the 1 + 2 bundle. No partner or experience needed to start with Balboa 1.</p>
-    <p class="head-teachers">Learn from competition-winning dancers with years of teaching experience.</p>
-    <p class="head-links"><a href="/teachers">Meet the teachers</a> · <a href="/curriculum">What each week covers</a></p>
+    <p class="lede">Six-week beginner series on Wednesdays. No partner or experience needed to start with Balboa 1.</p>
     {classes?.running && classes.running.key !== series?.key && (
       <p class="head-now">Now running: {classes.running.name}, week {classes.running.currentWeek} of {classes.running.weeks.length}.</p>
     )}
@@ -140,22 +147,21 @@ try {
           {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
         </span>
         <h2 id="series-title">{series.title}</h2>
-        <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}</p>
+        <dl class="keyfacts">
+          <div><dt>When</dt><dd>Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)}<br /><span class="keyfacts__sub">{monthDay(series.firstClass)} – {monthDay(lastWeek.startsAt)} · {series.weeks.length} weeks</span></dd></div>
+          <div><dt>Where</dt><dd>{venueShort}<br /><a class="keyfacts__sub" href="/weekly-practice">Address and directions</a></dd></div>
+          <div><dt>Teachers</dt><dd>{seriesTeachers.length === 0 ? <span class="tbd">To be announced</span> : seriesTeachers.map((t, i) => <>{i > 0 && (i === seriesTeachers.length - 1 ? ' & ' : ', ')}{t.href ? <a href={t.href}>{t.name}</a> : t.name}</>)}</dd></div>
+        </dl>
         {series.level === 2 && (
           <details class="prereq">
-            <summary>Prerequisites for Balboa 2</summary>
+            <summary>Take Balboa 1 first, or have learned its material. <span class="prereq__more">What that means</span></summary>
             <div class="prereq__body"><Balboa2Note /></div>
           </details>
         )}
       </div>
 
-      <div class="series__details">
-        <p class="facts">{settings.venue} · <a href="/weekly-practice">How to find it</a></p>
-        <RoleMeters series={series} />
-      </div>
-
       <div class="series__weeks">
-        <h3 class="weeks__title">Week by week</h3>
+        <h3 class="weeks__title">Week by week<span class="weeks__hint"> · topics &amp; teachers</span></h3>
         <ol class="weeks">
           {series.weeks.map(weekRows).map((week) => (
             <li class:list={{ past: week.past }}>
@@ -204,7 +210,7 @@ try {
         )}
 
         {defaultRole && (
-          <form method="post" action="/api/classes/checkout" data-register-form>
+          <form method="post" action="/api/classes/checkout" data-register-form data-low-spots={LOW_SPOTS}>
             <input type="hidden" name="series" value={series.key} />
             {options.length > 1 && (
               <fieldset>
@@ -225,11 +231,23 @@ try {
             {options.length === 1 && <input type="hidden" name="option" value="series" />}
             <fieldset>
               <legend>I’d like to dance</legend>
+              <div class="balance">
+                {ROLES.map((role) => {
+                  const count = Math.min(series.registered[role], series.caps[role]);
+                  const cap = series.caps[role];
+                  return (
+                    <div class="balance__col">
+                      <p class="balance__text"><span class="visually-hidden">{role}s: </span>{count} of {cap} <span class="balance__label">registered</span></p>
+                      <span class="balance__bar" aria-hidden="true"><span style={`width: ${cap ? Math.round((count / cap) * 100) : 0}%`}></span></span>
+                    </div>
+                  );
+                })}
+              </div>
               <div class="choices choices--two">
                 {ROLES.map((role) => (
                   <label class="choice">
                     <input type="radio" name="role" id={'role-' + role} value={role} required disabled={chosen.spotsLeft[role] === 0} data-role />
-                    <span>{role}<em data-spots>{chosen.spotsLeft[role] === 0 ? 'Full' : chosen.spotsLeft[role] + ' left'}</em></span>
+                    <span>{role}<em data-spots>{spotsText(chosen.spotsLeft[role])}</em></span>
                   </label>
                 ))}
               </div>
@@ -279,21 +297,17 @@ try {
     </section>
   )}
 
-  {classes && classes.openSeries.length > 0 && (
-    <section aria-labelledby="coming-up">
+  {series && classes.openSeries.length > 1 && (
+    <section class="series-switch" aria-labelledby="coming-up">
       <h2 id="coming-up">Coming up</h2>
-      <div class="strip">
+      <nav class="series-tabs" aria-label="Choose a series">
         {classes.openSeries.map((s) => (
-          <a class="month" href={'/classes?series=' + s.key + '#register'} aria-current={s.key === series?.key ? 'true' : undefined}>
-            <span class="month__name">{s.name}</span>
-            <span class="month__class">{s.weeks.length} Wednesdays from {shortDay(s.firstClass)}</span>
-            <span class="month__meta">Leads {Math.min(s.registered.Lead, s.caps.Lead)}/{s.caps.Lead} · Follows {Math.min(s.registered.Follow, s.caps.Follow)}/{s.caps.Follow}</span>
-            {s.level === 2 && <span class="month__meta">Take Balboa 1 first</span>}
-            {s.bundle?.available && <span class="month__meta">Bundle with Balboa 2 from {shortDay(s.bundle.partner.firstClass)}</span>}
+          <a href={`/classes?series=${s.key}#register`} aria-current={s.key === series.key ? 'page' : undefined}>
+            <strong>{s.name}</strong>
+            <span>from {monthDay(s.firstClass)}</span>
           </a>
         ))}
-      </div>
-      <p>Lots of dancers take Balboa 1 and Balboa 2 more than once, and it gets more fun every time.</p>
+      </nav>
     </section>
   )}
 
@@ -301,10 +315,9 @@ try {
     <section aria-labelledby="prices">
       <h2 id="prices">Prices</h2>
       <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
-      <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot: each series takes {settings.defaultCap} leads and {settings.defaultCap} follows.</p>
+      <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot.</p>
       <PriceCards settings={settings} />
-      <p class="fine">Advance prices end {settings.advanceCutoffHours === 1 ? 'an hour' : `${settings.advanceCutoffHours} hours`} before the first class. You can join a series until week {settings.lastRegistrationWeek} starts. Drop-ins pay at the door.</p>
-      <FinancialHelp />
+      <p class="fine">You can join a series until week {settings.lastRegistrationWeek} starts.</p>
     </section>
   )}
 
@@ -335,7 +348,8 @@ try {
         const left = o.spotsLeft[input.value];
         input.disabled = left === 0;
         const spots = input.parentElement?.querySelector('[data-spots]');
-        if (spots) spots.textContent = left === 0 ? 'Full' : `${left} left`;
+        const low = Number(form.getAttribute('data-low-spots') ?? Infinity);
+        if (spots) spots.textContent = left === 0 ? 'Full' : left <= low ? `${left} left` : '';
       });
     }
 
@@ -353,15 +367,6 @@ try {
   *::before,
   *::after {
     box-sizing: border-box;
-  }
-
-  .eyebrow {
-    margin: 0 0 0.6rem;
-    color: var(--sage);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
   }
 
   .classes-head h1 {
@@ -784,51 +789,6 @@ try {
     line-height: 1.5;
   }
 
-  .strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 0.75rem;
-  }
-
-  .month {
-    display: grid;
-    gap: 0.15rem;
-    padding: 1rem 1.1rem;
-    color: var(--ink);
-    text-decoration: none;
-    background: var(--paper-light);
-    border: 1px solid var(--border);
-    border-radius: 0.4rem;
-  }
-
-  .month:hover {
-    color: var(--ink);
-    border-color: var(--brass);
-  }
-
-  .month[aria-current='true'] {
-    border-color: var(--burgundy);
-    box-shadow: inset 0 0 0 1px var(--burgundy);
-  }
-
-  .month__name {
-    font-family: 'Newsreader', Georgia, serif;
-    font-size: 1.35rem;
-    font-weight: 600;
-  }
-
-  .month__class {
-    color: var(--burgundy);
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-
-  .month__meta {
-    color: var(--muted);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-  }
-
   .online-nudge {
     max-width: 40rem;
     padding: 0.7rem 0.9rem;
@@ -862,6 +822,7 @@ try {
       border-right: 0;
     }
 
+
     .series > .series__summary {
       padding-bottom: 1.5rem;
     }
@@ -882,18 +843,179 @@ try {
       border-right: 0;
     }
   }
-  .head-teachers {
-    margin: 0.75rem 0 0;
-  }
-
-  .head-links {
-    margin: 0.35rem 0 0;
-    font-weight: 600;
-  }
-
   .head-now {
     margin: 0.75rem 0 0;
     color: var(--muted);
+  }
+
+  .series-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 14rem));
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+  }
+
+  @media (max-width: 760px) {
+    .series-tabs {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .series-tabs a {
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0.9rem;
+    color: var(--ink);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+  }
+
+  .series-tabs a span {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .series-tabs a[aria-current='page'] {
+    background: var(--paper-light);
+    border-color: var(--burgundy);
+    box-shadow: inset 0 -3px 0 var(--burgundy);
+  }
+
+  .series-tabs a[aria-current='page'] strong {
+    color: var(--burgundy);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .balance {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin: 0 0 0.6rem;
+  }
+
+  .balance__text {
+    margin: 0 0 0.35rem;
+    color: #4d4540;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .balance__label {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .balance__bar {
+    display: block;
+    height: 0.35rem;
+    overflow: hidden;
+    background: rgba(189, 145, 69, 0.18);
+    border-radius: 999px;
+  }
+
+  .balance__bar span {
+    display: block;
+    height: 100%;
+    background: var(--brass);
+    border-radius: 999px;
+  }
+
+  .keyfacts {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0.8rem 0 0;
+  }
+
+  .keyfacts > div {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .keyfacts dt {
+    padding-top: 0.2rem;
+    color: var(--sage);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .keyfacts dd {
+    margin: 0;
+    color: #4d4540;
+    line-height: 1.45;
+  }
+
+  .keyfacts__sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .prereq summary {
+    padding: 0.6rem 0.85rem;
+    color: var(--burgundy);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    background: rgba(189, 145, 69, 0.14);
+    border-left: 4px solid var(--brass);
+    border-radius: 0.25rem;
+  }
+
+  .prereq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .prereq__more {
+    color: var(--burgundy);
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .prereq[open] .prereq__more {
+    display: none;
+  }
+
+  @media (min-width: 761px) {
+    .series > .series__weeks {
+      padding-top: 1.4rem;
+    }
+  }
+
+  .series__weeks .weeks__hint {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+
+  .series__weeks .weeks li {
+    padding: 0.45rem 0;
+    font-size: 0.88rem;
+  }
+
+  .series__weeks .weeks__date {
+    color: #4d4540;
+    font-weight: 500;
+  }
+
+  .series__weeks :global(.weeks__topic) {
+    color: #4d4540;
+  }
+
+  .series__weeks .weeks__teachers {
+    font-size: 0.82rem;
   }
 
   .prereq {
@@ -901,16 +1023,10 @@ try {
     font-size: 0.95rem;
   }
 
-  .prereq summary {
-    color: var(--burgundy);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
   .prereq__body {
     margin-top: 0.5rem;
     padding: 0.8rem 1rem;
-    border-left: 4px solid var(--brass);
+    border-left: 4px solid transparent;
     background: rgba(255, 255, 255, 0.55);
   }
 
