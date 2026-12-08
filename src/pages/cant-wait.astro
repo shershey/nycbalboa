@@ -1,0 +1,17 @@
+---
+// PROTOTYPE (branch claude/homepage-cards, not for merge). See src/content/cant-wait.md.
+import Layout from '../layouts/Layout.astro';
+import { Content } from '../content/cant-wait.md';
+import TeacherCards from '../components/TeacherCards.astro';
+import teachers from '../data/teachers.js';
+---
+<Layout title="Can’t wait to start? — NYC Balboa">
+  <div class="cant-wait">
+    <Content />
+    <TeacherCards teachers={teachers.filter((t) => t.privates)} extrasInPreview />
+  </div>
+</Layout>
+
+<style>
+  .cant-wait { max-width: 46rem; }
+</style>

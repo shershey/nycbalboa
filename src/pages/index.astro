@@ -8,6 +8,7 @@ import HomeYsbdCard from '../components/HomeYsbdCard.astro';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import HomeCardsPrototype from '../components/HomeCardsPrototype.astro';
 import HomeStagesPrototype from '../components/HomeStagesPrototype.astro';
+import HomeIntentPrototype from '../components/HomeIntentPrototype.astro';
 import { loadClasses } from '../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../lib/classes/preview.js';
 
@@ -28,7 +29,7 @@ const [{ events: calendarEvents, error: calendarError }, classes] = await Promis
 const weekAhead = Date.now() + 7 * 86400000;
 const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
 const signups = showClasses ? ysbdSignups(calendarEvents) : [];
-// PROTOTYPE: ?cards=a|b|c|d|e swaps the cards above for one of three layouts.
+// PROTOTYPE: ?cards=a|b|c|d|e|f swaps (f also replaces the Upcoming Events list) the cards above for one of three layouts.
 const cardsVariant = showClasses ? Astro.url.searchParams.get('cards') : null;
 const lolly = calendarEvents.find((event) => /lolly/i.test(event.title));
 
@@ -104,7 +105,9 @@ const eventTime = (event) => {
       </div>
     </div>
     <div class="home-main">
-      {cardsVariant === 'd' || cardsVariant === 'e' ? (
+      {cardsVariant === 'f' ? (
+        <HomeIntentPrototype classes={classes} events={calendarEvents} />
+      ) : cardsVariant === 'd' || cardsVariant === 'e' ? (
         <HomeStagesPrototype variant={cardsVariant} classes={classes} events={calendarEvents} />
       ) : cardsVariant ? (
         <HomeCardsPrototype variant={cardsVariant} classes={classes} signups={signups} lolly={lolly} />
@@ -128,6 +131,8 @@ const eventTime = (event) => {
     </div>
   </div>
   <section class="upcoming" aria-labelledby="upcoming-heading">
+    {cardsVariant !== 'f' && (
+      <>
     <div class="upcoming-header">
       <div>
         <p class="eyebrow">On the calendar</p>
@@ -176,6 +181,9 @@ const eventTime = (event) => {
         </div>
       )
     }
+
+      </>
+    )}
 
     <div class="home-video">
       <div class="home-video__frame">

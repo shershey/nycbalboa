@@ -1,0 +1,233 @@
+---
+// PROTOTYPE (branch claude/homepage-cards, not for merge): the homepage organized
+// by what the visitor wants: Start dancing · Take classes · Go dancing.
+// ?preview=classes&cards=f. Replaces both the cards and the "Upcoming Events" list.
+// One row style everywhere (date block, organizer, title, details, link); only the
+// next Balboa 1 gets a big card. Everything comes from the classes sheet and the calendar.
+import { CALENDAR_TIME_ZONE } from '../lib/google-calendar.js';
+import { shortDay, timeRange } from '../lib/classes/model.js';
+import Row from './IntentRow.astro';
+
+const { classes, events = [] } = Astro.props;
+
+const fmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: CALENDAR_TIME_ZONE, ...opts });
+const mon = fmt({ month: 'short' });
+const dnum = fmt({ day: 'numeric' });
+const wday = fmt({ weekday: 'short' });
+const time = fmt({ hour: 'numeric', minute: '2-digit' });
+const short = (date) => time.format(date).replace(':00', '').replace(' ', '').toLowerCase();
+const range = (e) => (e.allDay ? 'All day' : `${short(e.start)}–${short(e.end)}`);
+
+const YSBD = 'You Should Be Dancing';
+const YSBD_URL = 'https://www.youshouldbedancing.nyc/swing-dance-program';
+const venue = classes?.settings?.venue?.split(',')[0] || 'New Yorker Hotel';
+
+// Classes = YSBD events with a sign-up link. Everything else on the calendar is a
+// place to go dancing (socials, practice, live music).
+const isClass = (e) => e.fromYsbd && e.signupUrl;
+const isStarter = (e) => /crash|intro to balboa|basics|beginner|taster/i.test(e.title);
+const seen = new Set();
+const once = (e) => !seen.has(e.title) && seen.add(e.title);
+
+const crash = events.filter((e) => isClass(e) && isStarter(e)).filter(once)[0];
+const lolly = events.find((e) => /lolly/i.test(e.title));
+const workshops = events.filter((e) => isClass(e) && !isStarter(e)).filter(once);
+
+const bal1 = classes?.nextLevel1 ?? (classes?.featured?.level === 1 ? classes.featured : null);
+const otherSeries = (classes?.series ?? []).filter((s) => s !== bal1 && !s.started && s.isOpen);
+
+const twoWeeks = Date.now() + 14 * 86400000;
+const going = events.filter((e) => !isClass(e) && e.start < twoWeeks);
+
+const where = (e) => {
+  if (/^(CANCELLED – )?Balboa Practice$/i.test(e.title)) return `${venue} · drop in, $5–10`;
+  return (e.location || '').split(',')[0];
+};
+const goingLink = (e) => (/Balboa Practice/i.test(e.title) ? '/weekly-practice' : '/calendar');
+
+const startRows = [
+  crash
+    ? { date: crash.start, org: YSBD, title: crash.title, facts: range(crash), tag: 'Crash course', href: crash.signupUrl, cta: 'Sign up', ext: true }
+    : { when: 'Monthly', org: YSBD, title: 'Beginner crash course', facts: 'About once a month · next date not posted yet', tag: 'Crash course', href: YSBD_URL, cta: 'Schedule', ext: true },
+  lolly && { date: lolly.start, org: 'Lolly Balboa Social', title: 'Beginner taster + social', facts: `${range(lolly)} · taster at 7, then dancing`, tag: 'Drop in', href: '/calendar', cta: 'Details' },
+].filter(Boolean);
+
+const classRows = [
+  ...otherSeries.map((s) => ({ date: s.firstClass, org: 'NYC Balboa', ours: true, title: s.title, facts: `${s.weeks.length} Wednesdays, ${timeRange(s.weeks[0].startsAt, s.weeks[0].endsAt)} · ${venue}`, tag: s.level === 2 ? 'After Balboa 1' : null, href: '/classes', cta: 'Register' })),
+  ...workshops.map((e) => ({ date: e.start, org: YSBD, title: e.title, facts: [range(e), e.instructor && !e.title.includes(e.instructor.split(/[ &]/)[0]) && `with ${e.instructor}`].filter(Boolean).join(' · '), href: e.signupUrl, cta: 'Sign up', ext: true })),
+].sort((a, b) => a.date - b.date);
+
+const goingRows = going.map((e) => ({ date: e.start, title: e.title, facts: [range(e), where(e)].filter(Boolean).join(' · '), cancelled: /^CANCELLED/i.test(e.title), href: goingLink(e), cta: 'Details' }));
+---
+
+<nav class="in-jump" aria-label="On this page">
+  <a href="#start">Start dancing</a>
+  <a href="#classes">Take classes</a>
+  <a href="#going">Go dancing</a>
+</nav>
+
+<section class="in-sec" id="start" aria-labelledby="start-h">
+  <div class="in-sec__head">
+    <h2 id="start-h">Start dancing</h2>
+    <span class="in-sec__sub">No partner or experience needed</span>
+  </div>
+
+  {bal1 && (
+    <article class="in-feature">
+      <span class="in-org in-org--ours">NYC Balboa · our beginner series</span>
+      <h3>{bal1.title}</h3>
+      <p class="in-feature__facts">{bal1.started ? 'Started' : 'Starts'} <strong>{shortDay(bal1.firstClass)}</strong> · {bal1.weeks.length} Wednesdays, {timeRange(bal1.weeks[0].startsAt, bal1.weeks[0].endsAt)}</p>
+      <p class="in-feature__note">{venue}, right before Wednesday Practice. A new Balboa 1 starts every 12 weeks.</p>
+      <a class="in-button" href="/classes">See dates and register</a>
+    </article>
+  )}
+
+  <h3 class="in-subhead">Other ways to start</h3>
+  <ul class="in-rows">
+    {startRows.map((r) => <Row r={r} />)}
+  </ul>
+  <a class="in-more" href="/cant-wait">Next start too far away? Private lessons and drop-ins <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="in-sec" id="classes" aria-labelledby="classes-h">
+  <div class="in-sec__head">
+    <h2 id="classes-h">Take classes</h2>
+    <a class="in-all" href="/learn">All classes <span aria-hidden="true">→</span></a>
+  </div>
+  {classRows.length > 0 ? (
+    <ul class="in-rows">{classRows.map((r) => <Row r={r} />)}</ul>
+  ) : (
+    <p class="in-empty">No workshops posted right now. Check the <a href="/learn">Learn</a> page.</p>
+  )}
+</section>
+
+<section class="in-sec" id="going" aria-labelledby="going-h">
+  <div class="in-sec__head">
+    <h2 id="going-h">Go dancing</h2>
+    <a class="in-all" href="/calendar">See the month <span aria-hidden="true">→</span></a>
+  </div>
+  <p class="in-sec__sub in-sec__sub--block">Socials, practice and live music in the next two weeks</p>
+  {goingRows.length > 0 ? (
+    <ul class="in-rows">{goingRows.map((r) => <Row r={r} />)}</ul>
+  ) : (
+    <p class="in-empty">Nothing on the calendar for the next two weeks. <a href="/calendar">See the full calendar</a>.</p>
+  )}
+</section>
+
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  .in-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1.75rem;
+  }
+
+  .in-jump a {
+    padding: 0.4rem 0.7rem;
+    color: var(--burgundy-dark);
+    font-size: 0.84rem;
+    white-space: nowrap;
+    font-weight: 700;
+    text-decoration: none;
+    background: rgba(131, 43, 66, 0.07);
+    border: 1px solid rgba(131, 43, 66, 0.18);
+    border-radius: 2rem;
+  }
+
+  .in-jump a:hover { background: rgba(131, 43, 66, 0.13); }
+
+  .in-sec { margin-bottom: 2.5rem; scroll-margin-top: 6rem; }
+
+  .in-sec__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 3px solid var(--brass);
+  }
+
+  .in-sec h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--burgundy-dark);
+    font-size: clamp(1.55rem, 4.5vw, 2rem);
+    line-height: 1.1;
+  }
+
+  .in-sec h2::before, .in-sec h3::before { display: none; }
+
+  .in-sec__sub { color: var(--muted); font-size: 0.9rem; }
+  .in-sec__sub--block { display: block; margin: 0.6rem 0 0; }
+
+  .in-all, .in-more {
+    color: var(--burgundy);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .in-all:hover, .in-more:hover { text-decoration: underline; }
+  .in-more { display: inline-block; margin-top: 0.85rem; }
+
+  .in-feature {
+    display: grid;
+    margin: 1rem 0 0;
+    padding: 1.4rem clamp(1.1rem, 4vw, 1.75rem);
+    background: var(--paper-light);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--burgundy);
+    border-radius: 0.4rem;
+    box-shadow: var(--shadow);
+  }
+
+  .in-feature h3 {
+    margin: 0.3rem 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--burgundy-dark);
+    font-size: clamp(1.7rem, 5vw, 2.2rem);
+    line-height: 1.05;
+  }
+
+  .in-feature__facts { margin: 0.5rem 0 0; color: var(--ink); font-size: 1.02rem; }
+  .in-feature__note { margin: 0.25rem 0 1rem; color: var(--muted); font-size: 0.92rem; }
+
+  .in-button {
+    justify-self: start;
+    padding: 0.8rem 1.5rem;
+    color: var(--paper-light);
+    font-weight: 700;
+    text-decoration: none;
+    background: var(--burgundy);
+    border-radius: 0.3rem;
+  }
+
+  .in-button:hover { color: var(--paper-light); background: var(--burgundy-dark); }
+
+  .in-subhead {
+    margin: 1.5rem 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .in-org { color: var(--burgundy); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .in-rows { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+
+  .in-empty { margin: 0.75rem 0 0; color: var(--muted); }
+
+  @media (max-width: 620px) {
+    .in-button { justify-self: stretch; text-align: center; }
+  }
+</style>
+

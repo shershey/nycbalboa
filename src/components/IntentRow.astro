@@ -1,0 +1,110 @@
+---
+// PROTOTYPE: one row style for the homepage's three sections (see HomeIntentPrototype.astro).
+import { CALENDAR_TIME_ZONE } from '../lib/google-calendar.js';
+const { r } = Astro.props;
+const fmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: CALENDAR_TIME_ZONE, ...opts });
+const m = r.date && fmt({ month: 'short' }).format(r.date);
+const d = r.date && fmt({ day: 'numeric' }).format(r.date);
+const w = r.date && fmt({ weekday: 'short' }).format(r.date);
+---
+<li class:list={['in-row', { 'in-row--cancelled': r.cancelled }]}>
+  {r.date ? (
+    <time class="in-date" datetime={r.date.toISOString()}><span class="in-date__m">{m}</span><span class="in-date__d">{d}</span><span class="in-date__w">{w}</span></time>
+  ) : (
+    <span class="in-date in-date--none"><span class="in-date__m">{r.when || 'TBA'}</span></span>
+  )}
+  <div class="in-row__body">
+    {(r.org || r.tag) && (
+      <span class:list={['in-org', { 'in-org--ours': r.ours }]}>{r.org}{r.tag && <span class="in-tag">{r.tag}</span>}</span>
+    )}
+    <strong>{r.title}</strong>
+    {r.facts && <span class="in-row__facts">{r.facts}</span>}
+  </div>
+  {r.href && (
+    <a class="in-row__link" href={r.href} {...(r.ext ? { target: '_blank', rel: 'noopener' } : {})}>{r.cta} <span aria-hidden="true">→</span></a>
+  )}
+</li>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  .in-rows { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+
+  .in-row {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    gap: 0.4rem 1rem;
+    align-items: center;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .in-date {
+    display: grid;
+    justify-items: center;
+    color: var(--burgundy-dark);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .in-date__m, .in-date__w {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .in-date__w { color: var(--muted); }
+
+  .in-date__d {
+    margin: 0.15rem 0;
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.85rem;
+    font-weight: 600;
+  }
+
+  .in-date--none { color: var(--muted); }
+
+  .in-row__body { display: grid; min-width: 0; }
+
+  .in-org {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    color: var(--sage);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .in-org--ours { color: var(--burgundy); }
+
+  .in-tag {
+    padding: 0.08rem 0.45rem;
+    color: var(--ink);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    background: rgba(131, 43, 66, 0.08);
+    border-radius: 1rem;
+  }
+
+  .in-row strong { margin-top: 0.1rem; color: var(--ink); font-size: 1.02rem; line-height: 1.3; }
+  .in-row--cancelled strong { color: var(--muted); text-decoration: line-through; }
+  .in-row__facts { color: #4d4540; font-size: 0.88rem; }
+
+  .in-row__link {
+    color: var(--burgundy);
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .in-row__link:hover { text-decoration: underline; }
+
+  @media (max-width: 620px) {
+    .in-row { grid-template-columns: 3rem minmax(0, 1fr); }
+    .in-row__link { grid-column: 2; justify-self: start; }
+  }
+</style>
