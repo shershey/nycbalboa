@@ -749,5 +749,22 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
         dialog.showModal();
       });
     </script>
+    <script is:inline>
+      // Words that change on a date, with no redeploy (pages are static):
+      // <span data-from="2026-12-23T21:30" data-then="8–10pm">7:30–9:30pm</span>
+      // shows data-then from that moment on (New York time; the time part is
+      // optional). Used for the Wednesday Practice time, which becomes 8–10pm
+      // after the Dec 23, 2026 practice (Christmas week is cancelled).
+      (function () {
+        var p = {};
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+          .formatToParts(new Date())
+          .forEach(function (part) { p[part.type] = part.value; });
+        var now = p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+        document.querySelectorAll('[data-from][data-then]').forEach(function (el) {
+          if (now >= el.getAttribute('data-from')) el.textContent = el.getAttribute('data-then');
+        });
+      })();
+    </script>
   </body>
 </html>
