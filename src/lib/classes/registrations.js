@@ -9,12 +9,12 @@ import { paymentFee } from '../stripe.js';
 const halves = (total) => [Math.ceil(total * 50) / 100, Math.floor(total * 50) / 100];
 const cents = (n) => Math.round(n * 100) / 100;
 
-// Stripe's fee, or null if it can't be read right now (the roster's
-// "Fill in Stripe fees" button picks those rows up later).
+// Stripe's fee, or null if it can't be read right now (the charge.updated
+// webhook or the roster picks those rows up later).
 let lastFeeError = null;
-async function feeOrNull(env, paymentId) {
+async function feeOrNull(env, paymentId, options) {
   try {
-    return await paymentFee(env, paymentId);
+    return await paymentFee(env, paymentId, options);
   } catch (error) {
     lastFeeError = String(error?.message || error);
     console.error('could not read the Stripe fee', error);
@@ -289,13 +289,15 @@ export async function seriesRegistrations(env, seriesKey, mode) {
 // Fills in Fee and Net (columns R and S) for online payments that don't have
 // them yet: rows added before these columns existed, or whose fee Stripe
 // hadn't settled when they were recorded. A bundle's fee is split like its amount.
-export async function fillMissingFees(env, mode) {
+// With onlyPaymentId, just that payment's rows (the Stripe webhook).
+export async function fillMissingFees(env, mode, onlyPaymentId = null, feeOptions) {
   forgetCachedSheet();
   const [rows] = await batchGet(env, CLASSES_SHEET_ID, ['Registrations!A2:S']);
   const byPayment = new Map(); // payment ID → [{ rowNumber, amount }]
   rows.forEach((row, index) => {
     const paymentId = String(row[9] ?? '').trim();
     if (!paymentId.startsWith('pi_') || String(row[10] ?? '').toLowerCase() !== mode) return;
+    if (onlyPaymentId && paymentId !== onlyPaymentId) return;
     if (typeof row[17] === 'number' || typeof row[6] !== 'number') return;
     const list = byPayment.get(paymentId) || [];
     list.push({ rowNumber: index + 2, amount: row[6] });
@@ -304,7 +306,7 @@ export async function fillMissingFees(env, mode) {
   const updates = [];
   lastFeeError = null;
   for (const [paymentId, list] of byPayment) {
-    const fee = await feeOrNull(env, paymentId);
+    const fee = await feeOrNull(env, paymentId, feeOptions);
     if (fee === null) continue;
     const fees = list.length === 2 ? halves(fee) : list.length === 1 ? [fee] : null;
     if (!fees) continue;

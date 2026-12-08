@@ -1,10 +1,13 @@
 // Stripe calls this after a payment or refund. Point a Stripe webhook at
 // https://nycbalboa.com/api/stripe-webhook with the events:
-//   checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded
+//   checkout.session.completed, checkout.session.async_payment_succeeded,
+//   charge.refunded, charge.updated
+// charge.updated fills in the Stripe fee once it settles: card payments are
+// captured asynchronously, so the fee often isn't there yet at checkout.
 // Not behind the preview flag: Stripe has no preview cookie.
 
 import { getEnv } from '../../lib/classes/preview.js';
-import { markRefunded, recordStripeRegistration } from '../../lib/classes/registrations.js';
+import { fillMissingFees, markRefunded, recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { verifyWebhook } from '../../lib/stripe.js';
 
 export const prerender = false;
@@ -25,11 +28,23 @@ export async function POST({ request, locals }) {
     const object = event.data?.object;
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const result = await recordStripeRegistration(env, object);
+      // The fee usually settles a few seconds after checkout. The student's
+      // thanks page never waits for it; this webhook does (Stripe doesn't mind),
+      // whether it or the thanks page added the row.
+      if ((result.recorded || result.reason === 'already-recorded') && result.fee == null && object.payment_intent) {
+        const mode = object.livemode ? 'live' : 'test';
+        const fees = await fillMissingFees(env, mode, String(object.payment_intent), { tries: 5 });
+        return Response.json({ ok: true, ...result, fees });
+      }
       return Response.json({ ok: true, ...result });
     }
     if (event.type === 'charge.refunded' && object?.refunded && object.payment_intent) {
       const updated = await markRefunded(env, object.payment_intent);
       return Response.json({ ok: true, updated });
+    }
+    if (event.type === 'charge.updated' && object?.status === 'succeeded' && object.balance_transaction && object.payment_intent) {
+      const result = await fillMissingFees(env, object.livemode ? 'live' : 'test', object.payment_intent);
+      return Response.json({ ok: true, ...result });
     }
     return Response.json({ ok: true, ignored: event.type });
   } catch (error) {

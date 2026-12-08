@@ -54,21 +54,28 @@ export function retrieveCheckoutSession(env, sessionId) {
   return stripeRequest(env, 'GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
 }
 
-// Stripe's fee on a payment, in dollars (e.g. 2.91), or null if Stripe hasn't
-// settled it yet or the ID isn't a payment intent. Looks the charge up by its
+// Stripe's fee on a payment, in dollars (e.g. 2.91). Looks the charge up by its
 // payment intent, which works on every Stripe API version (older accounts have
-// no payment_intent.latest_charge).
-export async function paymentFee(env, paymentIntentId) {
+// no payment_intent.latest_charge). Throws with the reason when there's no fee,
+// so the roster can show it.
+//
+// Card payments in Checkout are captured asynchronously, so when
+// checkout.session.completed arrives the charge usually has no balance
+// transaction (and no fee) yet; it appears a few seconds later with a
+// charge.updated event. `tries` > 1 waits and asks again in that case.
+export async function paymentFee(env, paymentIntentId, { tries = 1, waitMs = 1500 } = {}) {
   if (!/^pi_[A-Za-z0-9]+$/.test(String(paymentIntentId))) return null;
   const query = new URLSearchParams({ payment_intent: paymentIntentId, 'expand[]': 'data.balance_transaction' });
-  const charges = await stripeRequest(env, 'GET', `/charges?${query}`);
-  const charge = charges?.data?.find((c) => c.status === 'succeeded') ?? charges?.data?.[0];
-  const fee = charge?.balance_transaction?.fee;
-  if (typeof fee === 'number') return fee / 100;
-  // Say why, so the roster can show it.
-  if (!charge) throw new Error(`Stripe has no charge for ${paymentIntentId}`);
-  if (!charge.balance_transaction) throw new Error(`Stripe hasn't settled the fee for ${paymentIntentId} yet`);
-  throw new Error(`Stripe returned no fee for ${paymentIntentId}`);
+  for (let attempt = 1; ; attempt++) {
+    const charges = await stripeRequest(env, 'GET', `/charges?${query}`);
+    const charge = charges?.data?.find((c) => c.status === 'succeeded') ?? charges?.data?.[0];
+    const fee = charge?.balance_transaction?.fee;
+    if (typeof fee === 'number') return fee / 100;
+    if (!charge) throw new Error(`Stripe has no charge for ${paymentIntentId}`);
+    if (charge.balance_transaction) throw new Error(`Stripe returned no fee for ${paymentIntentId}`);
+    if (attempt >= tries) throw new Error(`Stripe hasn't settled the fee for ${paymentIntentId} yet`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
 }
 
 function toHex(buffer) {
