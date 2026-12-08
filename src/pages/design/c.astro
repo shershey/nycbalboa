@@ -1,0 +1,121 @@
+---
+// DESIGN MOCKUP C, "Our people": photo-led. Real NYC dancers and teachers
+// front and center, like a community scrapbook. Not linked.
+export const prerender = false;
+import Layout from '../../layouts/Layout.astro';
+import { Content } from '../../content/homepage.md';
+import MockupBar from '../../components/mockups/MockupBar.astro';
+import Placeholder from '../../components/mockups/Placeholder.astro';
+import teachers from '../../data/teachers.js';
+import { mockupEvents, eventParts } from '../../lib/mockups.js';
+
+const { events, error, sample } = await mockupEvents(Astro.url);
+const classTeachers = teachers.filter((t) => t.classes);
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+---
+<Layout title="NYC Balboa (mockup C)">
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="intro__text">
+      <p class="eyebrow">NYC Balboa</p>
+      <h1 id="intro-title">Come dance with us.</h1>
+      <p class="lede">A small, friendly swing scene that dances Balboa every week, from first-timers to people who’ve danced for decades. No partner or experience needed.</p>
+      <div class="actions">
+        <a class="btn" href="/begin">Try a beginner class</a>
+        <a class="btn btn--soft" href="#week">This week</a>
+      </div>
+    </div>
+    <div class="mosaic" aria-label="Photos of the NYC Balboa community">
+      <img class="m1" src="/images/sara-sofia.jpg" alt="Sara Sofia mid-turn on a crowded social dance floor" />
+      <img class="m2" src="/images/community/valencia-balboa-weekend-2023.webp" alt="Four NYC friends grinning in a selfie at a dance weekend" />
+      <img class="m3" src="/images/natasha-michael-bal-love.jpg" alt="Natasha and Michael dancing in front of a live band" />
+      <div class="m4"><Placeholder label="Photo: Wednesday class, partners rotating" tone="light" /></div>
+      <img class="m5" src="/images/community/california-balboa-classic-2018.webp" alt="NYC dancers hamming it up for a group photo" />
+    </div>
+  </section>
+
+  <section id="week" class="week" aria-labelledby="week-title">
+    <h2 id="week-title">This week</h2>
+    {sample && <p class="note">Sample events: the live calendar couldn’t be reached for this screenshot.</p>}
+    {events.length ? (
+      <ol class="chips">
+        {events.slice(0, 6).map((e) => {
+          const p = eventParts(e);
+          return (
+            <li><span class="chip__date">{p.weekday}<b>{p.day}</b>{p.month}</span><span class="chip__body"><strong>{p.title}</strong><small>{p.time}</small><small>{p.location}</small></span></li>
+          );
+        })}
+      </ol>
+    ) : (
+      <p class="note">{error ? 'Upcoming events are temporarily unavailable.' : 'Nothing on the calendar this week.'}</p>
+    )}
+    <p><a href="/calendar">Full calendar →</a></p>
+  </section>
+
+  <section class="faces" aria-labelledby="faces-title">
+    <h2 id="faces-title">Who you’ll learn from</h2>
+    <ul>
+      {classTeachers.map((t) => (
+        <li><a href={`/teachers#${t.id}`}><img src={t.photo} alt="" loading="lazy" /><span>{t.name.split(' ')[0]}</span></a></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="see" aria-labelledby="see-title">
+    <div class="see__frame">
+      <Placeholder label="Video: 60–90 sec of a real NYC social dance or class (YouTube or Instagram)" tone="light" />
+    </div>
+    <div>
+      <h2 id="see-title">See what it looks like</h2>
+      <div class="copy"><Content /></div>
+    </div>
+  </section>
+  <MockupBar current="c" name="C · Our people" />
+</Layout>
+
+<style>
+  :global(main)::before { display: none !important; }
+  *, *::before, *::after { box-sizing: border-box; }
+  :global(main) { padding-top: clamp(1.5rem, 4vw, 3.5rem) !important; }
+
+  .intro { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(1.5rem, 5vw, 3.5rem); align-items: center; }
+  .eyebrow { margin: 0 0 0.5rem; color: var(--burgundy); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+  .intro h1 { margin-bottom: 1rem !important; }
+  .lede { margin: 0 0 1.5rem; font-size: 1.1rem; line-height: 1.55; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .btn { display: inline-block; padding: 0.8rem 1.25rem; color: #fff; background: var(--burgundy); font-weight: 700; text-decoration: none; border-radius: 999px; }
+  .btn--soft { color: var(--burgundy-dark); background: rgba(131,43,66,0.09); }
+
+  .mosaic { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 3.6rem); gap: 0.5rem; }
+  .mosaic > * { width: 100%; height: 100%; object-fit: cover; border-radius: 0.5rem; }
+  .m1 { grid-area: 1 / 1 / 7 / 3; object-position: 50% 30%; }
+  .m2 { grid-area: 1 / 3 / 3 / 5; }
+  .m3 { grid-area: 1 / 5 / 4 / 7; }
+  .m4 { grid-area: 3 / 3 / 7 / 5; display: grid; place-items: center; padding: 0.5rem; min-height: 0; overflow: hidden; text-align: center; background: repeating-linear-gradient(135deg, #eadfcd 0 12px, #e2d4bf 12px 24px); }
+  .m4 :global(.ph) { flex-direction: column; max-width: 100%; }
+  .m5 { grid-area: 4 / 5 / 7 / 7; }
+
+  .week, .faces, .see { margin-top: clamp(3rem, 7vw, 4.5rem); }
+  .week h2, .faces h2 { margin-top: 0 !important; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
+  .chips li { display: grid; grid-template-columns: 3.4rem 1fr; gap: 0.85rem; padding: 0.85rem; background: var(--paper-light); border: 1px solid var(--border); border-radius: 0.6rem; }
+  .chip__date { display: grid; justify-items: center; align-content: center; color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.15; background: rgba(131,43,66,0.07); border-radius: 0.4rem; }
+  .chip__date b { color: var(--burgundy-dark); font: 600 1.7rem/1 'Newsreader', serif; }
+  .chip__body { display: grid; line-height: 1.3; }
+  .chip__body strong { font: 600 1.1rem/1.2 'Newsreader', serif; }
+  .chip__body small { color: var(--muted); font-size: 0.8rem; }
+  .note { color: var(--muted); font-size: 0.85rem; }
+
+  .faces ul { display: flex; gap: 1.1rem; margin: 0; padding: 0 0 0.5rem; overflow-x: auto; list-style: none; }
+  .faces a { display: grid; justify-items: center; gap: 0.35rem; color: var(--ink); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+  .faces img { width: 6rem; height: 6rem; object-fit: cover; object-position: 50% 25%; border-radius: 50%; border: 3px solid var(--paper-light); outline: 2px solid var(--brass); }
+
+  .see { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(1.5rem, 5vw, 3rem); align-items: start; }
+  .see h2 { margin-top: 0 !important; }
+  .see__frame { display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 1rem; text-align: center; background: repeating-linear-gradient(135deg, #eadfcd 0 12px, #e2d4bf 12px 24px); border-radius: 0.6rem; }
+  .see .copy :global(p:first-child) { font-weight: 700; color: var(--burgundy-dark); }
+
+  @media (max-width: 760px) {
+    .intro, .see { grid-template-columns: 1fr; }
+    .mosaic { grid-template-rows: repeat(6, 2.1rem); order: -1; }
+  }
+</style>

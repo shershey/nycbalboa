@@ -1,0 +1,153 @@
+---
+// DESIGN MOCKUP A, "Dance floor": a moving picture of social dancing up top
+// (Midtown Swings-style), then this week's events right away. Not linked.
+export const prerender = false;
+import Layout from '../../layouts/Layout.astro';
+import { Content } from '../../content/homepage.md';
+import MockupBar from '../../components/mockups/MockupBar.astro';
+import Placeholder from '../../components/mockups/Placeholder.astro';
+import { mockupEvents, eventParts } from '../../lib/mockups.js';
+
+const { events, error, sample } = await mockupEvents(Astro.url);
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+---
+<Layout title="NYC Balboa (mockup A)">
+  <section class="hero bleed" aria-labelledby="hero-title">
+    <picture class="hero__media">
+      <source media="(min-width: 760px)" srcset="/images/natasha-michael-bal-love.jpg" />
+      <img src="/images/sara-sofia.jpg" alt="" />
+    </picture>
+    {/* The real thing: a muted 10–20 second loop of a social dance. Until the
+        file exists, the photo behind it shows. */}
+    <video class="hero__video" autoplay muted loop playsinline aria-hidden="true">
+      <source src="/video/social-loop.mp4" type="video/mp4" onerror="this.parentNode.remove()" />
+    </video>
+    <div class="hero__shade"></div>
+    <div class="hero__inner">
+      <p class="hero__eyebrow">Swing dancing in New York City</p>
+      <h1 id="hero-title">Close to the music. Close to your partner.</h1>
+      <p class="hero__lede">Balboa is a 1930s swing dance made for fast jazz and crowded floors. We dance it every week, and beginners are always welcome. No partner or experience needed.</p>
+      <div class="hero__actions">
+        <a class="btn btn--light" href="/begin">Start with a beginner class</a>
+        <a class="btn btn--ghost" href="#week">What’s on this week</a>
+      </div>
+    </div>
+    <div class="hero__ph"><Placeholder label="10–20 sec muted loop of a social dance" /></div>
+  </section>
+
+  <section id="week" class="week" aria-labelledby="week-title">
+    <div class="week__head">
+      <h2 id="week-title">This week</h2>
+      <a href="/calendar">Full calendar →</a>
+    </div>
+    {sample && <p class="note">Sample events: the live calendar couldn’t be reached for this screenshot.</p>}
+    {events.length ? (
+      <ol class="week__list">
+        {events.slice(0, 5).map((e) => {
+          const p = eventParts(e);
+          return (
+            <li>
+              <span class="week__date"><b>{p.day}</b>{p.weekday}</span>
+              <span class="week__what"><strong>{p.title}</strong><span>{p.time} · {p.location}</span></span>
+            </li>
+          );
+        })}
+      </ol>
+    ) : (
+      <p class="note">{error ? 'Upcoming events are temporarily unavailable.' : 'Nothing on the calendar this week.'} <a href="/calendar">See the calendar</a></p>
+    )}
+  </section>
+
+  <section class="ways" aria-label="Ways in">
+    <a class="way" href="/begin">
+      <span class="way__img way__img--ph"><Placeholder label="Photo: a beginner class, smiling, mid-step" tone="light" /></span>
+      <span class="way__label">Learn</span>
+      <strong>Your first class</strong>
+      <span>Six Wednesdays, no partner needed. We rotate so you dance with everyone.</span>
+    </a>
+    <a class="way" href="/socials">
+      <span class="way__img"><img src="/images/sara-sofia.jpg" alt="Two dancers in a close Balboa turn on a crowded social floor" loading="lazy" /></span>
+      <span class="way__label">Dance</span>
+      <strong>Social dances</strong>
+      <span>Live bands and DJs around the city. Ask anyone to dance.</span>
+    </a>
+    <a class="way" href="/calendar">
+      <span class="way__img"><img src="/images/community/california-balboa-classic-2019.webp" alt="A big group of NYC Balboa dancers together at a dance weekend" loading="lazy" /></span>
+      <span class="way__label">Belong</span>
+      <strong>A friendly scene</strong>
+      <span>Weekly practices, dance weekends, and friends to go with.</span>
+    </a>
+  </section>
+
+  <section class="about" aria-label="About NYC Balboa">
+    <div class="copy"><Content /></div>
+  </section>
+  <MockupBar current="a" name="A · Dance floor" />
+</Layout>
+
+<style>
+  :global(body) { overflow-x: clip; }
+  :global(main) { padding-top: 0 !important; }
+  :global(main)::before { display: none !important; }
+  *, *::before, *::after { box-sizing: border-box; }
+  .bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+
+  .hero {
+    position: relative; isolation: isolate; display: grid; align-items: end;
+    min-height: min(82svh, 46rem); overflow: hidden; color: #fffaf0; background: #1d1514;
+  }
+  .hero__media img, .hero__video {
+    position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%;
+  }
+  .hero__shade {
+    position: absolute; inset: 0; z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(29,21,20,0.15) 0%, rgba(29,21,20,0.35) 40%, rgba(29,21,20,0.92) 100%),
+      linear-gradient(90deg, rgba(92,29,46,0.55), transparent 60%);
+  }
+  .hero__inner { width: min(100% - 2.5rem, 64rem); margin: 0 auto; padding: 0 0 clamp(3rem, 8vw, 5rem); }
+  .hero__eyebrow { margin: 0 0 0.75rem; color: #f0d9a8; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+  .hero h1 {
+    max-width: 13ch; margin: 0 0 1rem; color: #fffaf0;
+    font-size: clamp(2.6rem, 8vw, 5.2rem); text-shadow: 0 2px 30px rgba(0,0,0,0.35);
+  }
+  .hero__lede { max-width: 34rem; margin: 0 0 1.6rem; font-size: clamp(1rem, 2.2vw, 1.15rem); line-height: 1.55; color: rgba(255,250,240,0.92); }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .btn { display: inline-block; padding: 0.85rem 1.3rem; font-weight: 700; font-size: 0.95rem; text-decoration: none; border-radius: 999px; }
+  .btn--light { color: var(--burgundy-dark); background: #fffaf0; }
+  .btn--ghost { color: #fffaf0; border: 1.5px solid rgba(255,250,240,0.7); }
+  .hero__ph { position: absolute; top: 1rem; right: 1rem; }
+
+  .week { margin-top: clamp(2rem, 5vw, 3.5rem); }
+  .week__head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .week__head h2 { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  .week__head h2::before { display: none !important; }
+  .week__head a { font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+  .week__list { margin: 1rem 0 0; padding: 0; list-style: none; border-top: 3px solid var(--brass); }
+  .week__list li { display: grid; grid-template-columns: 3.6rem 1fr; gap: 1rem; align-items: center; padding: 0.85rem 0.25rem; border-bottom: 1px solid var(--border); }
+  .week__date { display: grid; justify-items: center; color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.1; }
+  .week__date b { color: var(--burgundy-dark); font: 600 2rem/1 'Newsreader', serif; letter-spacing: -0.04em; }
+  .week__what { display: grid; line-height: 1.35; }
+  .week__what strong { font: 600 1.2rem/1.2 'Newsreader', serif; }
+  .week__what span { color: var(--muted); font-size: 0.88rem; }
+  .note { color: var(--muted); font-size: 0.85rem; }
+
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: clamp(3rem, 7vw, 5rem); }
+  .way { display: grid; align-content: start; gap: 0.2rem; color: var(--ink); text-decoration: none; }
+  .way__img { display: grid; place-items: center; aspect-ratio: 4 / 5; margin-bottom: 0.75rem; overflow: hidden; border-radius: 0.5rem; background: repeating-linear-gradient(135deg, #eadfcd 0 12px, #e2d4bf 12px 24px); }
+  .way__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+  .way:hover .way__img img { transform: scale(1.04); }
+  .way__label { color: var(--burgundy); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+  .way strong { font: 600 1.45rem/1.15 'Newsreader', serif; }
+  .way > span:last-child { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+  .about { max-width: 42rem; margin-top: clamp(3rem, 7vw, 5rem); }
+  .about .copy :global(p:first-child) { font-weight: 700; color: var(--burgundy-dark); }
+
+  @media (max-width: 760px) {
+    .hero { min-height: 86svh; }
+    .ways { grid-template-columns: 1fr 1fr; }
+    .way:first-child { grid-column: 1 / -1; }
+    .way:first-child .way__img { aspect-ratio: 16 / 9; }
+  }
+</style>

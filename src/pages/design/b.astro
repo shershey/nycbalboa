@@ -1,0 +1,131 @@
+---
+// DESIGN MOCKUP B, "Dance hall program": typography-led, like a 1930s dance
+// program and dance card. Works with the photos we already have. Not linked.
+export const prerender = false;
+import Layout from '../../layouts/Layout.astro';
+import { Content } from '../../content/homepage.md';
+import MockupBar from '../../components/mockups/MockupBar.astro';
+import { mockupEvents, eventParts } from '../../lib/mockups.js';
+
+const { events, error, sample } = await mockupEvents(Astro.url);
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+---
+<Layout title="NYC Balboa (mockup B)">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Newsreader:ital,opsz,wght@1,6..72,500&display=swap" />
+  <section class="cover" aria-labelledby="cover-title">
+    <p class="cover__kicker"><span>New York City</span><span class="star">✦</span><span>Every week</span></p>
+    <h1 id="cover-title" class="cover__mark">NYC Balboa</h1>
+    <p class="cover__tag">Hot jazz, a close embrace, and a warm welcome.</p>
+    <figure class="arch">
+      <img src="/images/natasha-michael-bal-love.jpg" alt="Natasha and Michael dancing Balboa in front of a live jazz band" />
+    </figure>
+    <div class="cover__actions">
+      <a class="btn" href="/begin">New? Start here</a>
+      <a class="btn btn--line" href="#card">This week’s dance card</a>
+    </div>
+  </section>
+
+  <section id="card" class="card" aria-labelledby="card-title">
+    <h2 id="card-title" class="card__title"><span>Dance card</span></h2>
+    <p class="card__sub">What’s on in the next seven days</p>
+    {sample && <p class="note">Sample events: the live calendar couldn’t be reached for this screenshot.</p>}
+    {events.length ? (
+      <ol class="card__list">
+        {events.slice(0, 6).map((e) => {
+          const p = eventParts(e);
+          return (
+            <li>
+              <span class="card__day">{p.weekday} {p.month} {p.day}</span>
+              <span class="card__dots" aria-hidden="true"></span>
+              <span class="card__event"><strong>{p.title}</strong><small>{p.time} · {p.location}</small></span>
+            </li>
+          );
+        })}
+      </ol>
+    ) : (
+      <p class="note">{error ? 'Upcoming events are temporarily unavailable.' : 'Nothing on the calendar this week.'}</p>
+    )}
+    <p class="card__more"><a href="/calendar">The full calendar →</a></p>
+  </section>
+
+  <section class="acts bleed" aria-label="Ways in">
+    <ol>
+      <li><span class="num">I</span><h3>Learn</h3><p>Beginner classes on Wednesdays. No partner or experience needed.</p><a href="/begin">Begin →</a></li>
+      <li><span class="num">II</span><h3>Dance</h3><p>Social dances with live bands and DJs. Listen, connect, enjoy.</p><a href="/socials">Social dancing →</a></li>
+      <li><span class="num">III</span><h3>Practice</h3><p>Weekly practice nights to try things out with friends.</p><a href="/weekly-practice">Weekly practice →</a></li>
+    </ol>
+  </section>
+
+  <section class="about">
+    <figure class="about__photo">
+      <img src="/images/community/stardust-2025.webp" alt="NYC Balboa dancers celebrating together at Stardust 2025" loading="lazy" />
+      <figcaption>The NYC crew at Stardust, 2025</figcaption>
+    </figure>
+    <div class="copy"><Content /></div>
+  </section>
+  <MockupBar current="b" name="B · Dance hall program" />
+</Layout>
+
+<style>
+  :global(body) { overflow-x: clip; }
+  :global(main)::before { display: none !important; }
+  :global(main) { padding-top: clamp(1.5rem, 4vw, 3rem) !important; }
+  *, *::before, *::after { box-sizing: border-box; }
+  .bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+
+  .cover {
+    position: relative; text-align: center; padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 5vw, 3rem);
+    border: 2px solid var(--burgundy-dark); outline: 1px solid var(--brass); outline-offset: -9px;
+    background:
+      repeating-conic-gradient(from -90deg at 50% 118%, rgba(189,145,69,0.13) 0 3deg, transparent 3deg 9deg),
+      var(--paper-light);
+  }
+  .cover__kicker { display: flex; justify-content: center; gap: 0.8rem; margin: 0 0 0.6rem; color: var(--sage); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+  .star { color: var(--brass); }
+  .cover__mark {
+    max-width: none !important; margin: 0 0 0.3rem !important;
+    color: var(--burgundy-dark) !important; font-family: 'Limelight', 'Newsreader', serif !important; font-weight: 400 !important;
+    font-size: clamp(3rem, 13vw, 7.5rem) !important; letter-spacing: 0.01em !important; line-height: 1 !important;
+  }
+  .cover__tag { margin: 0 auto 1.75rem; max-width: 24ch; font: italic 500 clamp(1.25rem, 3.5vw, 1.8rem)/1.3 'Newsreader', serif; color: var(--ink); }
+  .arch { width: min(100%, 34rem); margin: 0 auto; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 50% 50% 0.4rem 0.4rem / 38% 38% 0.4rem 0.4rem; border: 6px solid var(--paper-light); outline: 2px solid var(--brass); box-shadow: var(--shadow); }
+  .arch img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+  .cover__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.75rem; }
+  .btn { display: inline-block; padding: 0.8rem 1.35rem; color: var(--paper-light); background: var(--burgundy); font-weight: 700; text-decoration: none; letter-spacing: 0.03em; border-radius: 0.25rem; }
+  .btn--line { color: var(--burgundy-dark); background: transparent; border: 1.5px solid var(--burgundy-dark); }
+
+  .card { max-width: 42rem; margin: clamp(3rem, 7vw, 4.5rem) auto 0; text-align: center; }
+  .card__title { margin: 0 !important; padding: 0 !important; border: 0 !important; display: flex; align-items: center; gap: 1rem; font-family: 'Limelight', serif !important; font-weight: 400 !important; letter-spacing: 0.04em !important; }
+  .card__title::before, .card__title::after { content: '' !important; position: static !important; display: block !important; flex: 1; width: auto !important; height: 0 !important; border-top: 3px double var(--brass); background: none !important; }
+  .card__sub { margin: 0.25rem 0 1.25rem; color: var(--muted); font-style: italic; font-family: 'Newsreader', serif; }
+  .card__list { margin: 0; padding: 0; list-style: none; text-align: left; }
+  .card__list li { display: grid; grid-template-columns: auto 1fr minmax(0, 60%); gap: 0.6rem; align-items: baseline; padding: 0.6rem 0; }
+  .card__day { color: var(--burgundy); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  .card__dots { border-bottom: 2px dotted var(--border); transform: translateY(-0.3rem); }
+  .card__event { display: grid; line-height: 1.3; }
+  .card__event strong { font: 600 1.15rem/1.25 'Newsreader', serif; }
+  .card__event small { color: var(--muted); font-size: 0.82rem; }
+  .card__more { margin-top: 1rem; font-weight: 700; }
+  .note { color: var(--muted); font-size: 0.85rem; }
+
+  .acts { margin-top: clamp(3rem, 7vw, 5rem); padding: clamp(2.5rem, 6vw, 4rem) 1.25rem; color: var(--paper-light); background: var(--burgundy-dark); border-block: 6px double var(--brass); }
+  .acts ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; width: min(100%, 64rem); margin: 0 auto; padding: 0; list-style: none; }
+  .acts li { text-align: center; }
+  .num { display: block; color: var(--brass); font: 400 1.4rem/1 'Limelight', serif; letter-spacing: 0.1em; }
+  .acts h3 { margin: 0.4rem 0; color: var(--paper-light); font: 600 2rem/1.1 'Newsreader', serif; }
+  .acts p { margin: 0 auto 0.6rem; max-width: 22ch; color: rgba(255,253,248,0.85); font-size: 0.95rem; line-height: 1.5; }
+  .acts a { color: #f0d9a8; font-weight: 700; text-decoration: none; }
+
+  .about { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(1.5rem, 5vw, 3.5rem); align-items: start; margin-top: clamp(3rem, 7vw, 5rem); }
+  .about__photo { margin: 0; padding: 0.6rem 0.6rem 0; background: var(--paper-light); border: 1px solid var(--border); box-shadow: var(--shadow); rotate: -1.5deg; }
+  .about__photo img { display: block; width: 100%; }
+  .about__photo figcaption { padding: 0.5rem 0.2rem 0.6rem; color: var(--muted); font: italic 0.9rem 'Newsreader', serif; text-align: center; }
+  .about .copy :global(p:first-child) { font-weight: 700; color: var(--burgundy-dark); }
+
+  @media (max-width: 760px) {
+    .acts ol { grid-template-columns: 1fr; gap: 1.75rem; }
+    .about { grid-template-columns: 1fr; }
+    .card__list li { grid-template-columns: 5.5rem 1fr; }
+    .card__dots { display: none; }
+  }
+</style>
