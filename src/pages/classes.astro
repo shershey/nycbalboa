@@ -301,7 +301,7 @@ try {
               <legend>I’d like to dance</legend>
               {slim && (
                 <div class="balance">
-                  <p class="balance__text">{plural(series.registered.Lead, 'lead')} · {plural(series.registered.Follow, 'follow')} registered so far</p>
+                  <p class="balance__text">{Math.min(series.registered.Lead, series.caps.Lead)} of {plural(series.caps.Lead, 'lead')} · {Math.min(series.registered.Follow, series.caps.Follow)} of {plural(series.caps.Follow, 'follow')} registered</p>
                   <div class="balance__bars" aria-hidden="true">
                     {ROLES.map((role) => (
                       <span class="balance__bar"><span style={`width: ${series.caps[role] ? Math.min(100, Math.round((series.registered[role] / series.caps[role]) * 100)) : 0}%`}></span></span>
