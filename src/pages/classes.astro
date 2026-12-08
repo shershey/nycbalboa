@@ -27,17 +27,29 @@ if (!classesEnabled(Astro)) {
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const env = getEnv(Astro.locals);
+const params = Astro.url.searchParams;
+// Before launch, ?asof=YYYY-MM-DD shows the page as it will look on that day
+// (noon in New York), e.g. to check a series that's underway.
+const asof = !CLASSES_PUBLIC && /^\d{4}-\d{2}-\d{2}$/.test(params.get('asof') ?? '') ? params.get('asof') : null;
+const now = asof ? new Date(`${asof}T12:00:00-05:00`) : new Date();
 let classes = null;
 let loadError = null;
 try {
-  classes = await loadClasses(env, { cached: true });
+  classes = await loadClasses(env, { cached: true, now });
 } catch (error) {
   loadError = error;
   console.error('classes page: could not read the sheet', error);
 }
 
-const params = Astro.url.searchParams;
-const series = classes?.openSeries.find((s) => s.key === params.get('series')) ?? classes?.featured ?? null;
+// Every series people can look at: open ones, plus one that's underway (its
+// registration has closed, but its dates, topics and teachers still show).
+const listedSeries = classes ? classes.series.filter((s) => s.status === 'Open' && !s.over) : [];
+const series = listedSeries.find((s) => s.key === params.get('series')) ?? classes?.featured ?? null;
+const seriesHref = (key) => `/classes?series=${key}${asof ? `&asof=${asof}` : ''}#register`;
+// For a closed series: the next open series of each level after it.
+const nextOpen = series && !series.isOpen
+  ? [1, 2].map((level) => classes.openSeries.find((s) => s.level === level && s.firstClass > series.firstClass)).filter(Boolean).sort((a, b) => a.firstClass - b.firstClass)
+  : [];
 const settings = classes?.settings;
 const firstWeek = series?.weeks[0];
 const bundle = series?.bundle?.available ? series.bundle : null;
@@ -48,7 +60,7 @@ const orderTeachers = pairOrderer();
 const weekRows = (week) => ({
   number: week.number,
   date: shortDay(week.startsAt),
-  past: Date.now() >= week.endsAt.getTime(),
+  past: now >= week.endsAt,
   teachers: orderTeachers(week.teachers),
   topic: week.topic,
   topicTbd: week.topicTbd,
@@ -60,6 +72,7 @@ const lastWeek = series?.weeks[series.weeks.length - 1];
 // them always show how many leads and follows have registered.
 const LOW_SPOTS = 3;
 const spotsText = (left) => (left === 0 ? 'Full' : left <= LOW_SPOTS ? `${left} left` : '');
+const formatAsof = (d) => longDay(d);
 const monthDay = (d) => shortDay(d).replace(/^\w+, /, '');
 const seriesTeachers = series
   ? [...new Map(series.weeks.flatMap((w) => orderTeachers(w.teachers)).map((t) => [t.name, t])).values()]
@@ -127,8 +140,9 @@ try {
     <h1>Learn Balboa</h1>
     <p class="lede">Six-week beginner series on Wednesdays. No partner or experience needed to start with Balboa 1.</p>
     {classes?.running && classes.running.key !== series?.key && (
-      <p class="head-now">Now running: {classes.running.name}, week {classes.running.currentWeek} of {classes.running.weeks.length}.</p>
+      <p class="head-now">Now running: <a href={seriesHref(classes.running.key)}>{classes.running.name}, week {classes.running.currentWeek} of {classes.running.weeks.length}</a>.</p>
     )}
+    {asof && <p class="asof-note">Preview: showing this page as of {formatAsof(now)}.</p>}
   </header>
 
   {!series && (
@@ -143,9 +157,13 @@ try {
   {series && (
     <section class="series" id="register" aria-labelledby="series-title">
       <div class="series__summary">
-        <span class:list={['status-chip', { door: series.pricing === 'door' }]}>
-          {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
-        </span>
+        {series.isOpen ? (
+          <span class:list={['status-chip', { door: series.pricing === 'door' }]}>
+            {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
+          </span>
+        ) : (
+          <span class="status-chip closed">{series.running ? `In progress · week ${series.currentWeek} of ${series.weeks.length}` : 'Registration closed'}</span>
+        )}
         <h2 id="series-title">{series.title}</h2>
         <dl class="keyfacts">
           <div><dt>When</dt><dd>Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)}<br /><span class="keyfacts__sub">{monthDay(series.firstClass)} – {monthDay(lastWeek.startsAt)} · {series.weeks.length} weeks</span></dd></div>
@@ -186,6 +204,24 @@ try {
         )}
       </div>
 
+      {!series.isOpen && (
+        <div class="register register--closed">
+          <h3>Registration closed</h3>
+          <p>This series is underway, so it’s no longer taking sign-ups.{nextOpen.length > 0 && ' Sign up for the next one:'}</p>
+          {nextOpen.length > 0 ? (
+            <ul class="next-series">
+              {nextOpen.map((s) => (
+                <li><a href={seriesHref(s.key)}><strong>{s.title}</strong><span>Starts {longDay(s.firstClass)}</span></a></li>
+              ))}
+            </ul>
+          ) : (
+            <p>The next series will be announced soon. Follow <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> for news.</p>
+          )}
+          <p class="fine">Already registered? See you Wednesday.</p>
+        </div>
+      )}
+
+      {series.isOpen && (
       <div class="register">
         <h3>Register</h3>
 
@@ -294,17 +330,18 @@ try {
           </form>
         )}
       </div>
+      )}
     </section>
   )}
 
-  {series && classes.openSeries.length > 1 && (
+  {series && listedSeries.length > 1 && (
     <section class="series-switch" aria-labelledby="coming-up">
-      <h2 id="coming-up">Coming up</h2>
+      <h2 id="coming-up">All series</h2>
       <nav class="series-tabs" aria-label="Choose a series">
-        {classes.openSeries.map((s) => (
-          <a href={`/classes?series=${s.key}#register`} aria-current={s.key === series.key ? 'page' : undefined}>
+        {listedSeries.map((s) => (
+          <a href={seriesHref(s.key)} aria-current={s.key === series.key ? 'page' : undefined} class:list={{ closed: !s.isOpen }}>
             <strong>{s.name}</strong>
-            <span>from {monthDay(s.firstClass)}</span>
+            <span>{s.isOpen ? `from ${monthDay(s.firstClass)}` : s.running ? `In progress · week ${s.currentWeek} of ${s.weeks.length}` : 'Registration closed'}</span>
           </a>
         ))}
       </nav>
@@ -476,6 +513,58 @@ try {
     text-transform: uppercase;
     background: rgba(100, 116, 105, 0.14);
     border-radius: 999px;
+  }
+
+  .status-chip.closed {
+    color: #5c524b;
+    background: rgba(77, 69, 64, 0.1);
+  }
+
+  .register--closed p {
+    margin: 0 0 0.9rem;
+  }
+
+  .next-series {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .next-series a {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper-light);
+    border: 1px solid var(--burgundy);
+    border-radius: 0.4rem;
+  }
+
+  .next-series a strong {
+    color: var(--burgundy);
+  }
+
+  .next-series a span {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .series-tabs a.closed {
+    background: transparent;
+    border-style: dashed;
+  }
+
+  .asof-note {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    color: #7a5a1f;
+    font-size: 0.85rem;
+    background: rgba(189, 145, 69, 0.2);
+    border-radius: 0.25rem;
   }
 
   .status-chip.door {

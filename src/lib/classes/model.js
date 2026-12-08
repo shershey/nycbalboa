@@ -425,7 +425,7 @@ export async function loadClasses(env, { now = new Date(), cached = false } = {}
   const readFresh = () => batchGet(env, CLASSES_SHEET_ID, SHEET_RANGES);
   const raw =
     env.CLASSES_SAMPLE_DATA === 'true'
-      ? (await import('./sample-data.js')).sampleSheet(now)
+      ? (await import('./sample-data.js')).sampleSheet()
       : cached
         ? await readSheetCached(env, readFresh)
         : await readFresh();
