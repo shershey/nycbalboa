@@ -214,6 +214,10 @@ const checked = params.get('checked');
               <input type="checkbox" id="door-waiver" name="waiver" value="1" required />
               <span>They’ve read and agree to the <a href="/waiver" target="_blank">class waiver</a> <small>(show them the page on your phone if they haven’t seen it)</small></span>
             </label>
+            <label class="agree">
+              <input type="checkbox" id="door-announcements" name="announcements" value="yes" />
+              <span>They’d like emails about future classes and events <small>(only if they said yes, and gave an email)</small></span>
+            </label>
             <button class="button" type="submit">Add and check in</button>
             <p class="fine">For Venmo, check the payment arrived before adding them. Cash you take is listed under Cash until it’s handed over.</p>
           </form>

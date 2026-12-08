@@ -121,9 +121,10 @@ const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Sends the welcome email for one registration and notes the result in column
 // U of its rows. Never throws: a failed email must not fail a registration.
 // rows: the sheet row numbers this registration added (two for a bundle).
-export async function sendWelcomeEmail(env, { email, name, role, rate, seriesKeys, rows = [], online, idempotencyKey }) {
+export async function sendWelcomeEmail(env, { email, name, role, rate, seriesKeys, rows = [], online, idempotencyKey, skipWelcome = false }) {
   let note;
   try {
+    if (skipWelcome) return { sent: false, reason: 'drop-in' };
     if (!VALID_EMAIL.test(String(email ?? '').trim())) return { sent: false, reason: 'no email' };
     if (!env.RESEND_API_KEY) return { sent: false, reason: 'not set up' };
     const classes = await loadClasses(env, { cached: true });

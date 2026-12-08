@@ -47,6 +47,9 @@ function waiverCell({ version, agreedAt, by }) {
     : `Agreed online ${when} (version ${version})`);
 }
 
+// Column V (Email list): did they tick "Email me about future classes and events"?
+const listCell = (choice) => (choice === 'yes' ? 'Yes' : choice === 'no' ? 'No' : '');
+
 // A series is known by its start date: "2027-01-06" → "1/6/2027" in the sheet.
 export const SERIES_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const seriesCell = (key) => {
@@ -96,7 +99,7 @@ export async function recordStripeRegistration(env, session) {
   const rows = [];
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? `Balboa 1 + 2 bundle (${i + 1} of 2), $${total} in all.` : '';
-    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
+    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:V', [
       timestamp(),
       seriesCell(key),
       meta.role,
@@ -117,6 +120,8 @@ export async function recordStripeRegistration(env, session) {
       fees[i],
       fees[i] === '' ? '' : cents(amounts[i] - fees[i]),
       waiver,
+      '', // U: welcome email, filled in after sending
+      listCell(meta.announcements),
     ]);
     rows.push(appendedRow(reply));
   }
@@ -130,6 +135,7 @@ export async function recordStripeRegistration(env, session) {
     rows: rows.filter(Boolean),
     online: true,
     idempotencyKey: `welcome-${paymentId}`,
+    announcements: meta.announcements === 'yes',
   };
   // Shown in Stripe's webhook log, to explain a missing fee.
   return { recorded: true, fee, feeError: fee === null ? lastFeeError : null, welcome };
@@ -167,7 +173,7 @@ export const HAND_OVER_METHODS = ['Cash', 'Other'];
 // A sign-up taken at the door (cash, Venmo, …), added by an organizer: the
 // whole series (type "Series"), or one class (type "Drop-in", which doesn't
 // take a spot).
-export async function addDoorRegistration(env, { seriesKey, partnerKey = null, type = 'Series', role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false, waiverVersion = '' }) {
+export async function addDoorRegistration(env, { seriesKey, partnerKey = null, type = 'Series', role, rate, method, amount, name, email, notes, mode, addedBy, checkIn = false, receivesMoney = false, waiverVersion = '', announcements = false }) {
   forgetCachedSheet();
   const today = timestamp().split(' ')[0];
   const handedOver = !HAND_OVER_METHODS.includes(method)
@@ -185,7 +191,7 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
   const rows = [];
   for (const [i, key] of keys.entries()) {
     const bundleNote = bundle ? ` Balboa 1 + 2 bundle (${i + 1} of 2), $${amount} in all.` : '';
-    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:T', [
+    const reply = await appendRow(env, CLASSES_SHEET_ID, 'Registrations!A:V', [
       timestamp(),
       seriesCell(key),
       role,
@@ -206,6 +212,8 @@ export async function addDoorRegistration(env, { seriesKey, partnerKey = null, t
       0, // no Stripe fee at the door
       amounts[i],
       waiver,
+      '', // U: welcome email, filled in after sending
+      email ? (announcements ? 'Yes' : 'No') : '',
     ]);
     rows.push(appendedRow(reply));
   }

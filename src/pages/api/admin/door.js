@@ -8,7 +8,7 @@ import { doorSeries, loadClasses } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { addDoorRegistration, DOOR_METHODS } from '../../../lib/classes/registrations.js';
 import { stripeMode } from '../../../lib/stripe.js';
-import { inBackground, sendWelcomeEmail } from '../../../lib/classes/welcome-email.js';
+import { afterRegistration } from '../../../lib/classes/mailing-list.js';
 
 export const prerender = false;
 
@@ -63,24 +63,24 @@ export async function POST(context) {
       checkIn: field('checkin') === '1',
       receivesMoney: Boolean(person.receivesMoney),
       waiverVersion: WAIVER_VERSION,
+      announcements: field('announcements') === 'yes',
       mode: stripeMode(env),
     });
     // A welcome email for a series or bundle sign-up that gave an email (not
-    // drop-ins: the email is about the whole series).
-    if (type !== 'Drop-in' && field('email')) {
-      inBackground(
-        locals,
-        sendWelcomeEmail(env, {
-          email: field('email'),
-          name,
-          role,
-          rate,
-          seriesKeys: added.seriesKeys,
-          rows: added.rows,
-          online: false,
-          idempotencyKey: `welcome-door-${added.rows.join('-') || Date.now()}`,
-        })
-      );
+    // drop-ins: the email is about the whole series), and the email list if asked.
+    if (field('email')) {
+      afterRegistration(locals, env, {
+        email: field('email'),
+        name,
+        role,
+        rate,
+        seriesKeys: added.seriesKeys,
+        rows: added.rows,
+        online: false,
+        idempotencyKey: `welcome-door-${added.rows.join('-') || Date.now()}`,
+        skipWelcome: type === 'Drop-in',
+        announcements: field('announcements') === 'yes',
+      });
     }
   } catch (error) {
     console.error('door sign-up: could not write to the sheet', error);

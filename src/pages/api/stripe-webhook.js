@@ -9,7 +9,7 @@
 import { getEnv } from '../../lib/classes/preview.js';
 import { fillMissingFees, markRefunded, recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { verifyWebhook } from '../../lib/stripe.js';
-import { inBackground, sendWelcomeEmail } from '../../lib/classes/welcome-email.js';
+import { afterRegistration } from '../../lib/classes/mailing-list.js';
 
 export const prerender = false;
 
@@ -30,8 +30,8 @@ export async function POST({ request, locals }) {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const { welcome, ...result } = await recordStripeRegistration(env, object);
       // Whichever of this webhook and the thanks page adds the rows sends the
-      // welcome email, after responding.
-      if (welcome) inBackground(locals, sendWelcomeEmail(env, welcome));
+      // welcome email (and joins the email list if asked), after responding.
+      if (welcome) afterRegistration(locals, env, welcome);
       // The fee usually settles a few seconds after checkout. The student's
       // thanks page never waits for it; this webhook does (Stripe doesn't mind),
       // whether it or the thanks page added the row.
