@@ -121,7 +121,7 @@ export default [
     bio: { url: "https://shawnhershey.com/bio" },
     videos: [
       { id: "ouRiBgvzBeI", title: "1st place, Cal Bal 2026 Open Mix and Match: Shawn and Hannah Manning" },
-      { id: "tuUFxIFIg7Y", title: "1st place, Bal Week 2026 Slow Bal: Shawn and Theresa Manney" },
+      { id: "K1UwFi6Lnq4", title: "Teacher demo, Policoro in Swing 2026: Shawn and Natalia Eristavi" },
     ],
     classes: true,
     privates: true,
