@@ -1,6 +1,7 @@
 ---
-// Stripe sends people here after paying. Also records the registration (the
-// webhook does too; whichever runs first adds the row, the other skips it).
+// Stripe sends people here after paying. Also records the registration in the
+// background (the webhook does too; whichever runs first adds the row, the
+// other skips it).
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
@@ -10,6 +11,7 @@ import CopyEmail from '../../components/CopyEmail.astro';
 import { recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { LIST_COOKIE } from '../../lib/classes/config.js';
 import { afterRegistration } from '../../lib/classes/mailing-list.js';
+import { inBackground } from '../../lib/classes/welcome-email.js';
 import { retrieveCheckoutSession } from '../../lib/stripe.js';
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -29,14 +31,17 @@ try {
 
 const paid = session?.payment_status === 'paid';
 if (paid) {
-  try {
-    const { welcome } = await recordStripeRegistration(env, session);
-    // Sent after the page is on its way, so the student never waits for it.
-    if (welcome) afterRegistration(Astro.locals, env, welcome);
-  } catch (error) {
-    // The webhook will retry; the student still sees their confirmation.
-    console.error('classes thanks: could not record the registration', error);
-  }
+  // Recording the row (several Google Sheets and Stripe calls) and the welcome
+  // email run after the page is sent, so the student never waits for them.
+  // The page only needs the Stripe session; the webhook records it too.
+  inBackground(
+    Astro.locals,
+    recordStripeRegistration(env, session)
+      .then(({ welcome }) => {
+        if (welcome) afterRegistration(Astro.locals, env, welcome);
+      })
+      .catch((error) => console.error('classes thanks: could not record the registration', error))
+  );
   try {
     const classes = await loadClasses(env, { cached: true });
     series = classes.series.find((s) => s.key === session.metadata?.series) ?? null;
