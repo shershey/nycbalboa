@@ -11,10 +11,12 @@ const cents = (n) => Math.round(n * 100) / 100;
 
 // Stripe's fee, or null if it can't be read right now (the roster's
 // "Fill in Stripe fees" button picks those rows up later).
+let lastFeeError = null;
 async function feeOrNull(env, paymentId) {
   try {
     return await paymentFee(env, paymentId);
   } catch (error) {
+    lastFeeError = String(error?.message || error);
     console.error('could not read the Stripe fee', error);
     return null;
   }
@@ -103,7 +105,8 @@ export async function recordStripeRegistration(env, session) {
       fees[i] === '' ? '' : cents(amounts[i] - fees[i]),
     ]);
   }
-  return { recorded: true };
+  // Shown in Stripe's webhook log, to explain a missing fee.
+  return { recorded: true, fee, feeError: fee === null ? lastFeeError : null };
 }
 
 // A full refund frees the spot (both spots, for a bundle): the counts only
@@ -299,6 +302,7 @@ export async function fillMissingFees(env, mode) {
     byPayment.set(paymentId, list);
   });
   const updates = [];
+  lastFeeError = null;
   for (const [paymentId, list] of byPayment) {
     const fee = await feeOrNull(env, paymentId);
     if (fee === null) continue;
@@ -309,7 +313,7 @@ export async function fillMissingFees(env, mode) {
     );
   }
   if (updates.length) await batchUpdate(env, CLASSES_SHEET_ID, updates);
-  return { filled: updates.length, missing: [...byPayment.values()].flat().length - updates.length };
+  return { filled: updates.length, missing: [...byPayment.values()].flat().length - updates.length, error: lastFeeError };
 }
 
 // Door sign-ups already entered for a series, newest first, so organizers can

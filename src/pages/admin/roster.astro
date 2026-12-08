@@ -9,7 +9,7 @@ import { authConfigured } from '../../lib/auth.js';
 import { getDoorAccess } from '../../lib/classes/door-auth.js';
 import { loadClasses, money, shortDay } from '../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../lib/classes/preview.js';
-import { seriesRegistrations } from '../../lib/classes/registrations.js';
+import { fillMissingFees, seriesRegistrations } from '../../lib/classes/registrations.js';
 import { stripeMode } from '../../lib/stripe.js';
 
 if (!classesEnabled(Astro)) {
@@ -32,12 +32,24 @@ let allSeries = [];
 let series = null;
 let registrations = [];
 let loadError = null;
+let autoFees = null;
 try {
   const classes = await loadClasses(env);
   allSeries = classes.series;
   const current = allSeries.find((s) => !s.over) ?? allSeries[allSeries.length - 1] ?? null;
   series = allSeries.find((s) => s.key === Astro.url.searchParams.get('series')) ?? current;
   if (series) registrations = await seriesRegistrations(env, series.key, mode);
+  // Online payments whose Stripe fee wasn't ready when they were recorded:
+  // try again now, so organizers don't have to.
+  if (registrations.some((r) => r.status === 'Paid' && r.paymentId.startsWith('pi_') && r.fee === null)) {
+    try {
+      autoFees = await fillMissingFees(env, mode);
+      if (autoFees.filled) registrations = await seriesRegistrations(env, series.key, mode);
+    } catch (error) {
+      autoFees = { filled: 0, error: String(error?.message || error) };
+      console.error('roster: could not fill in fees', error);
+    }
+  }
 } catch (error) {
   loadError = error;
   console.error('roster: could not read the sheet', error);
@@ -81,13 +93,16 @@ const net = paid.reduce((sum, r) => {
   return sum + (typeof r.amount === 'number' ? r.amount : 0); // fee unknown yet: counted in full
 }, 0);
 const feesResult = Astro.url.searchParams.get('fees');
+const feesWhy = Astro.url.searchParams.get('feesWhy') || autoFees?.error || null;
 const feesNote =
   feesResult === 'error'
-    ? 'Couldn’t reach Stripe or the sheet. Try again in a minute.'
+    ? `Couldn’t fill in fees: ${feesWhy || 'couldn’t reach Stripe or the sheet'}.`
     : feesResult !== null
       ? `Filled in ${feesResult} ${feesResult === '1' ? 'row' : 'rows'}.` +
-        (Number(Astro.url.searchParams.get('feesMissing')) > 0 ? ' Stripe hasn’t settled some fees yet; try again later.' : '')
-      : null;
+        (Number(Astro.url.searchParams.get('feesMissing')) > 0 ? ` Some are still missing. Stripe said: ${feesWhy || 'no reason given'}.` : '')
+      : feesMissing > 0 && feesWhy
+        ? `${feesMissing} Stripe ${feesMissing === 1 ? 'fee is' : 'fees are'} missing. Stripe said: ${feesWhy}.`
+        : null;
 const emails = [...new Set(paid.map((r) => r.email).filter((e) => e.includes('@')))];
 const seriesTabs = allSeries.map((s) => ({ key: s.key, label: `${s.name} · ${shortDay(s.firstClass)}`, current: s.key === series?.key }));
 ---

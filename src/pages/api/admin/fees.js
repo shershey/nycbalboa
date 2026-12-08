@@ -29,10 +29,11 @@ export async function POST(context) {
     seeOther(`/admin/roster?${SERIES_KEY.test(seriesKey) ? `series=${seriesKey}&` : ''}${query}`);
 
   try {
-    const { filled, missing } = await fillMissingFees(env, stripeMode(env));
-    return back(`fees=${filled}&feesMissing=${missing}`);
+    const { filled, missing, error } = await fillMissingFees(env, stripeMode(env));
+    const why = error ? `&feesWhy=${encodeURIComponent(error.slice(0, 300))}` : '';
+    return back(`fees=${filled}&feesMissing=${missing}${why}`);
   } catch (error) {
     console.error('fees: could not fill in fees', error);
-    return back('fees=error');
+    return back(`fees=error&feesWhy=${encodeURIComponent(String(error?.message || error).slice(0, 300))}`);
   }
 }
