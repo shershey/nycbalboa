@@ -23,8 +23,17 @@ let session = null;
 let series = null;
 let partner = null;
 let venue = null;
+// The Stripe session and the class schedule are read at the same time, so the
+// page waits for the slower of the two, not both one after the other.
+const validId = /^cs_[A-Za-z0-9_]+$/.test(sessionId);
+const classesPromise = validId
+  ? loadClasses(env, { cached: true }).catch((error) => {
+      console.error('classes thanks: could not read the sheet', error);
+      return null;
+    })
+  : Promise.resolve(null);
 try {
-  if (/^cs_[A-Za-z0-9_]+$/.test(sessionId)) session = await retrieveCheckoutSession(env, sessionId);
+  if (validId) session = await retrieveCheckoutSession(env, sessionId);
 } catch (error) {
   console.error('classes thanks: could not load the Stripe session', error);
 }
@@ -42,13 +51,11 @@ if (paid) {
       })
       .catch((error) => console.error('classes thanks: could not record the registration', error))
   );
-  try {
-    const classes = await loadClasses(env, { cached: true });
+  const classes = await classesPromise;
+  if (classes) {
     series = classes.series.find((s) => s.key === session.metadata?.series) ?? null;
     partner = classes.series.find((s) => s.key === session.metadata?.bundle_with) ?? null;
     venue = classes.settings.venue;
-  } catch (error) {
-    console.error('classes thanks: could not read the sheet', error);
   }
 }
 
