@@ -93,6 +93,7 @@ const problems = {
   name: 'Please enter the student’s name.',
   choose: 'Please choose a role, a price and how they paid.',
   amount: 'Please enter the amount they paid.',
+  waiver: 'Please check they agree to the class waiver, then tick the box.',
   series: 'That series isn’t open for door sign-ups.',
   unavailable: 'Couldn’t reach the sheet. Nothing was saved. Try again in a minute.',
   changed: 'The sheet changed since this page loaded, so nothing was saved. Here’s the fresh list; try again.',
@@ -208,6 +209,10 @@ const checked = params.get('checked');
             </label>
             <label class="field"><span>Notes <small>(optional)</small></span>
               <input id="door-notes" name="notes" autocomplete="off" />
+            </label>
+            <label class="agree">
+              <input type="checkbox" id="door-waiver" name="waiver" value="1" required />
+              <span>They’ve read and agree to the <a href="/waiver" target="_blank">class waiver</a> <small>(show them the page on your phone if they haven’t seen it)</small></span>
             </label>
             <button class="button" type="submit">Add and check in</button>
             <p class="fine">For Venmo, check the payment arrived before adding them. Cash you take is listed under Cash until it’s handed over.</p>
@@ -503,6 +508,26 @@ const checked = params.get('checked');
     background: #fff;
     border: 1px solid var(--border);
     border-radius: 0.3rem;
+  }
+
+  .agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .agree input {
+    flex: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--burgundy);
+  }
+
+  .agree small {
+    color: var(--muted);
   }
 
   .amount-input {

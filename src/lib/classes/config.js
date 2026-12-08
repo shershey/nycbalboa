@@ -22,3 +22,8 @@ export const RATES = ['Student', 'Regular'];
 // Google Group). Every Contact link on the site is a mailto to it.
 export const CONTACT_EMAIL = 'hello@nycbalboa.com';
 export const CONTACT_HREF = `mailto:${CONTACT_EMAIL}`;
+
+// The class waiver at /waiver (words in src/content/waiver.md). Change this
+// date whenever the waiver's wording changes, so the Registrations sheet
+// (column T) shows which version each person agreed to.
+export const WAIVER_VERSION = '2026-12-08';

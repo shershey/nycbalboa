@@ -2,7 +2,7 @@
 // series, the Balboa 1 + 2 bundle, or a drop-in for one class) to the Registrations tab. Series sign-ups
 // count toward Lead/Follow; drop-ins don't.
 
-import { RATES, ROLES } from '../../../lib/classes/config.js';
+import { RATES, ROLES, WAIVER_VERSION } from '../../../lib/classes/config.js';
 import { getDoorPerson } from '../../../lib/classes/door-auth.js';
 import { doorSeries, loadClasses } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
@@ -39,6 +39,7 @@ export async function POST(context) {
   if (!name) return back('problem=name');
   if (!ROLES.includes(role) || !RATES.includes(rate) || !DOOR_METHODS.includes(method)) return back('problem=choose');
   if (!Number.isFinite(amount) || amount < 0 || amount > 10000) return back('problem=amount');
+  if (field('waiver') !== '1') return back('problem=waiver');
 
   try {
     const classes = await loadClasses(env);
@@ -60,6 +61,7 @@ export async function POST(context) {
       addedBy: person.name,
       checkIn: field('checkin') === '1',
       receivesMoney: Boolean(person.receivesMoney),
+      waiverVersion: WAIVER_VERSION,
       mode: stripeMode(env),
     });
   } catch (error) {

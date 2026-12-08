@@ -3,7 +3,7 @@
 // "option" is "series" (this series only) or "bundle" (Balboa 1 + the Balboa 2
 // after it, advance only).
 
-import { RATES, ROLES } from '../../../lib/classes/config.js';
+import { RATES, ROLES, WAIVER_VERSION } from '../../../lib/classes/config.js';
 import { loadClasses, shortDay } from '../../../lib/classes/model.js';
 import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
 import { createCheckoutSession, StripeNotConfiguredError } from '../../../lib/stripe.js';
@@ -24,6 +24,9 @@ export async function POST(context) {
   const back = (problem) => seeOther(`/classes?series=${encodeURIComponent(seriesKey)}&problem=${problem}#register`);
 
   if (!ROLES.includes(role) || !RATES.includes(rate)) return back('choose');
+  // The waiver checkbox carries the version the page showed; an old page has to agree again.
+  if (String(form.get('waiver') || '') !== WAIVER_VERSION) return back('waiver');
+  const waiverAgreedAt = new Date().toISOString();
 
   const env = getEnv(locals);
   let series;
@@ -57,6 +60,8 @@ export async function POST(context) {
     pricing: bundle ? 'advance' : series.pricing,
     classes: classCount,
     class: bundle ? 'Balboa 1 + 2' : series.name,
+    waiver: WAIVER_VERSION,
+    waiver_agreed_at: waiverAgreedAt,
   };
 
   try {

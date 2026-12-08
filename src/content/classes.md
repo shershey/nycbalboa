@@ -11,4 +11,4 @@
 - **Intermediate workshops** and other events are on the [Calendar](/calendar).
 - **Go social dancing.** The [Social Dancing](/socials) page lists where.
 
-*How we handle your registration details: see our [privacy page](/privacy).*
+*Everyone agrees to our [class waiver](/waiver) when they register. How we handle your registration details: see our [privacy page](/privacy).*

@@ -1,0 +1,40 @@
+---
+// The class waiver. Everyone agrees to it when they register: a required
+// checkbox on /classes, or the organizer ticks it for a walk-in at /admin/desk.
+// The words are in src/content/waiver.md; WAIVER_VERSION is recorded with
+// each agreement, so change it whenever the words change.
+import Layout from '../layouts/Layout.astro';
+import CopyEmail from '../components/CopyEmail.astro';
+import { Content } from '../content/waiver.md';
+import { WAIVER_VERSION } from '../lib/classes/config.js';
+
+const [year, month, day] = WAIVER_VERSION.split('-').map(Number);
+const versionLabel = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', {
+  timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric',
+});
+---
+<Layout title="Class waiver — NYC Balboa">
+  <div class="waiver">
+    <Content />
+    <h2>Questions</h2>
+    <p>Email <CopyEmail subject="Class waiver" /> and we’ll get back to you.</p>
+    <p class="version">Version of {versionLabel}</p>
+  </div>
+</Layout>
+
+<style>
+  .waiver :global(h1) {
+    margin-bottom: 1.25rem;
+  }
+
+  .waiver :global(p),
+  .waiver :global(li) {
+    max-width: 44rem;
+  }
+
+  .version {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-style: italic;
+  }
+</style>

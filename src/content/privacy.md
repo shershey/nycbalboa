@@ -18,6 +18,7 @@ When you register for a beginner series, we collect:
 - your **name** and **email address**
 - the **series** (Balboa 1, Balboa 2 or both), your **role** (lead or follow) and the **price** you chose
 - the **amount paid**, the **payment method** and the **date**
+- that you agreed to the [class waiver](/waiver), which version, and when
 
 **Payments** are handled by **Stripe**. Your card details go directly to Stripe; we never see or store them. Stripe’s privacy policy applies to the payment itself.
 
