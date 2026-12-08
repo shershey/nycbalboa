@@ -56,8 +56,8 @@ export default [
     id: "michael",
     name: "Michael Tan",
     url: null,
-    photo: "https://f3f2ae0c45.clvaw-cdnwnd.com/c1dd6aa905024762f4f0a63bbccbc625/200000239-bf3cbbf3cd/NM_BalLove002.jpeg?ph=f3f2ae0c45",
-    alt: "Natasha Shevchenko and Michael Tan dancing Balboa",
+    photo: "/images/natasha-michael-bal-love.jpg",
+    alt: "Natasha Shevchenko and Michael Tan dancing Balboa on stage at Bal Love, with a band behind them",
     details: [
     ],
     bio: { url: "/teachers/natasha-and-michael" },
