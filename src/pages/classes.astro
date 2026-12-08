@@ -54,10 +54,11 @@ const weekRows = (week) => ({
   topic: week.topic,
   topicTbd: week.topicTbd,
 });
-// Layout prototypes for the series box (?layout=a|b|c); anything else = current.
-const layout = ['a', 'b', 'c'].includes(params.get('layout') ?? '') ? params.get('layout') : null;
+// Layout prototypes for the series box (?layout=a|b|c|c2); anything else = current.
+const layout = ['a', 'b', 'c', 'c2'].includes(params.get('layout') ?? '') ? params.get('layout') : null;
 const venueShort = settings ? `${settings.venue.split(',')[0]}, near Penn Station` : '';
 const lastWeek = series?.weeks[series.weeks.length - 1];
+const keyFacts = layout === 'c' || layout === 'c2';
 const monthDay = (d) => shortDay(d).replace(/^\w+, /, '');
 const seriesTeachers = series
   ? [...new Map(series.weeks.flatMap((w) => orderTeachers(w.teachers)).map((t) => [t.name, t])).values()]
@@ -148,10 +149,10 @@ try {
           {series.pricing === 'door' ? 'Door prices now' : 'Registration open'}
         </span>
         <h2 id="series-title">{series.title}</h2>
-        {layout !== 'c' && (
+        {!keyFacts && (
           <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}{layout === 'b' && <> · {venueShort}</>}</p>
         )}
-        {layout === 'c' && (
+        {keyFacts && (
           <dl class="keyfacts">
             <div><dt>When</dt><dd>Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)}<br /><span class="keyfacts__sub">{monthDay(series.firstClass)} – {monthDay(lastWeek.startsAt)} · {series.weeks.length} weeks</span></dd></div>
             <div><dt>Where</dt><dd>{venueShort}<br /><a class="keyfacts__sub" href="/weekly-practice">Address and directions</a></dd></div>
@@ -159,8 +160,8 @@ try {
           </dl>
         )}
         {series.level === 2 && (
-          <details class="prereq">
-            <summary>Prerequisites for Balboa 2</summary>
+          <details class:list={['prereq', { 'prereq--callout': layout === 'c2' }]}>
+            <summary>{layout === 'c2' ? <>Take Balboa 1 first, or have learned its material. <span class="prereq__more">What that means</span></> : 'Prerequisites for Balboa 2'}</summary>
             <div class="prereq__body"><Balboa2Note /></div>
           </details>
         )}
@@ -182,9 +183,9 @@ try {
         </div>
       )}
 
-      {!layout ? (
-        <div class="series__weeks">
-          <h3 class="weeks__title">Week by week</h3>
+      {!layout || layout === 'c2' ? (
+        <div class:list={['series__weeks', { 'weeks--quiet': layout === 'c2' }]}>
+          <h3 class="weeks__title">Week by week{layout === 'c2' && <span class="weeks__hint"> · topics &amp; teachers</span>}</h3>
         <ol class="weeks">
           {series.weeks.map(weekRows).map((week) => (
             <li class:list={{ past: week.past }}>
@@ -1028,6 +1029,65 @@ try {
 
   .more__venue {
     margin: 0 0 0.8rem;
+  }
+
+  .prereq--callout summary {
+    padding: 0.6rem 0.85rem;
+    color: #4d4540;
+    font-weight: 600;
+    list-style: none;
+    background: rgba(189, 145, 69, 0.14);
+    border-left: 4px solid var(--brass);
+    border-radius: 0.25rem;
+  }
+
+  .prereq--callout summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .prereq__more {
+    color: var(--burgundy);
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .prereq--callout[open] .prereq__more {
+    display: none;
+  }
+
+  .prereq--callout .prereq__body {
+    border-left-color: transparent;
+  }
+
+  @media (min-width: 761px) {
+    .series > .series__weeks.weeks--quiet {
+      padding-top: 1.4rem;
+    }
+  }
+
+  .weeks--quiet .weeks__hint {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+
+  .weeks--quiet .weeks li {
+    padding: 0.45rem 0;
+    font-size: 0.88rem;
+  }
+
+  .weeks--quiet .weeks__date {
+    color: #4d4540;
+    font-weight: 500;
+  }
+
+  .weeks--quiet :global(.weeks__topic) {
+    color: #4d4540;
+  }
+
+  .weeks--quiet .weeks__teachers {
+    font-size: 0.82rem;
   }
 
   .prereq {
