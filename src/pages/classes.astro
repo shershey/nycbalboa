@@ -141,7 +141,12 @@ try {
         </span>
         <h2 id="series-title">{series.title}</h2>
         <p class="facts">Wednesdays {timeRange(firstWeek.startsAt, firstWeek.endsAt)} · {series.weeks.length} weeks · {series.started ? 'started' : 'starts'} {longDay(series.firstClass)}</p>
-        {series.level === 2 && <div class="prereq"><Balboa2Note /></div>}
+        {series.level === 2 && (
+          <details class="prereq">
+            <summary>Prerequisites for Balboa 2</summary>
+            <div class="prereq__body"><Balboa2Note /></div>
+          </details>
+        )}
       </div>
 
       <div class="series__details">
@@ -892,11 +897,21 @@ try {
   }
 
   .prereq {
-    margin-top: 0.85rem;
+    margin-top: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .prereq summary {
+    color: var(--burgundy);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .prereq__body {
+    margin-top: 0.5rem;
     padding: 0.8rem 1rem;
     border-left: 4px solid var(--brass);
     background: rgba(255, 255, 255, 0.55);
-    font-size: 0.95rem;
   }
 
   .prereq :global(p) {
