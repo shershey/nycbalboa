@@ -39,7 +39,6 @@ Organizers who take sign-ups at the door sign in with their Google account. We r
 
 The site sets only a few cookies, all needed for it to work:
 
-- one that remembers when someone is previewing pages that aren’t public yet
 - one that remembers you joined our email list, so the registration form doesn’t ask again
 - for organizers, one that keeps them signed in to the door page, plus a short-lived one used during Google sign-in
 

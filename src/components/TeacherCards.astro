@@ -3,10 +3,10 @@
 // Without JavaScript they show in the order of src/data/teachers.js.
 import TeacherCard from './TeacherCard.astro';
 
-const { teachers, extrasInPreview = false } = Astro.props;
+const { teachers } = Astro.props;
 ---
 <div class="teacher-cards" data-shuffle-teachers>
-  {teachers.map((teacher) => <TeacherCard teacher={teacher} extrasInPreview={extrasInPreview} />)}
+  {teachers.map((teacher) => <TeacherCard teacher={teacher} />)}
 </div>
 
 <script>

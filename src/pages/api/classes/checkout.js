@@ -5,7 +5,7 @@
 
 import { RATES, ROLES, WAIVER_VERSION } from '../../../lib/classes/config.js';
 import { loadClasses, shortDay } from '../../../lib/classes/model.js';
-import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
+import { getEnv } from '../../../lib/classes/env.js';
 import { createCheckoutSession, StripeNotConfiguredError } from '../../../lib/stripe.js';
 
 export const prerender = false;
@@ -14,7 +14,6 @@ const seeOther = (location) => new Response(null, { status: 303, headers: { Loca
 
 export async function POST(context) {
   const { request, locals } = context;
-  if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
 
   const form = await request.formData();
   const seriesKey = String(form.get('series') || '');

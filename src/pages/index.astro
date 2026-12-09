@@ -7,28 +7,25 @@ import { CALENDAR_TIME_ZONE, getUpcomingEvents, ysbdSignups } from '../lib/googl
 import HomeYsbdCard from '../components/HomeYsbdCard.astro';
 import HomeClassCard from '../components/classes/HomeClassCard.astro';
 import { loadClasses } from '../lib/classes/model.js';
-import { classesEnabled, getEnv } from '../lib/classes/preview.js';
+import { getEnv } from '../lib/classes/env.js';
 
-const showClasses = classesEnabled(Astro);
 const [{ events: calendarEvents, error: calendarError }, classes] = await Promise.all([
   getUpcomingEvents({ days: 60 }),
-  showClasses
-    ? loadClasses(getEnv(Astro.locals), { cached: true })
-        .catch((error) => {
-          console.error('homepage: could not load classes', error);
-          return null;
-        })
-    : null,
+  loadClasses(getEnv(Astro.locals), { cached: true })
+    .catch((error) => {
+      console.error('homepage: could not load classes', error);
+      return null;
+    }),
 ]);
 
 // The agenda shows the next 7 days; the YSBD card looks further ahead for anything
 // with a registration link. Hidden for launch (Natasha's call); set SHOW_YSBD_CARD
-// to true to bring it back (it then shows with ?preview=classes, like the class card).
+// to true to bring it back.
 // Tracking: GitHub issue #108 (make YSBD classes very discoverable).
 const SHOW_YSBD_CARD = false;
 const weekAhead = Date.now() + 7 * 86400000;
 const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
-const signups = SHOW_YSBD_CARD && showClasses ? ysbdSignups(calendarEvents) : [];
+const signups = SHOW_YSBD_CARD ? ysbdSignups(calendarEvents) : [];
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
@@ -105,17 +102,11 @@ const eventTime = (event) => {
     <div class="home-main">
       {classes?.featured && <HomeClassCard classes={classes} />}
       {signups.length > 0 && <HomeYsbdCard events={signups} />}
-      {showClasses ? (
-        // Classes preview: the class card above replaces homepage.md's first
-        // paragraph (its "New to Balboa?" line). At launch, delete that paragraph.
-        <div class="copy copy--classes">
-          <div class="copy__rest"><Content /></div>
-        </div>
-      ) : (
-        <div class="copy">
-          <Content />
-        </div>
-      )}
+      {/* The class card replaces homepage.md's first paragraph (its "New to
+          Balboa?" line), which shows only when there's no class card. */}
+      <div class={classes?.featured ? 'copy copy--classes' : 'copy'}>
+        <div class="copy__rest"><Content /></div>
+      </div>
     </div>
   </div>
   <section class="upcoming" aria-labelledby="upcoming-heading">

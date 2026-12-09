@@ -1,5 +1,4 @@
 ---
-import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 import CopyEmail from '../components/CopyEmail.astro';
 
 // app: which home screen app this page installs as. 'site' is NYC Balboa (opens
@@ -19,34 +18,10 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/icons/favicon-32.png" sizes="32x32" />
-    {/* Home screen / app icon. Ships with the classes launch; until then only
-        ?preview=classes visitors get it (added by the script below). */}
-    {CLASSES_PUBLIC ? (
-      <>
-        <link rel="apple-touch-icon" href={homeApp.icon} />
-        <link rel="manifest" href={homeApp.manifest} />
-        <meta name="theme-color" content="#fffdf8" />
-        <meta name="apple-mobile-web-app-title" content={homeApp.title} />
-      </>
-    ) : (
-      <script is:inline define:vars={{ homeApp }}>
-        (function () {
-          var param = new URLSearchParams(location.search).get('preview');
-          var on = param === 'classes' || (param !== 'off' && /(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie));
-          if (!on) return;
-          [
-            ['link', { rel: 'apple-touch-icon', href: homeApp.icon }],
-            ['link', { rel: 'manifest', href: homeApp.manifest }],
-            ['meta', { name: 'theme-color', content: '#fffdf8' }],
-            ['meta', { name: 'apple-mobile-web-app-title', content: homeApp.title }],
-          ].forEach(function (tag) {
-            var el = document.createElement(tag[0]);
-            Object.keys(tag[1]).forEach(function (k) { el.setAttribute(k, tag[1][k]); });
-            document.head.appendChild(el);
-          });
-        })();
-      </script>
-    )}
+    <link rel="apple-touch-icon" href={homeApp.icon} />
+    <link rel="manifest" href={homeApp.manifest} />
+    <meta name="theme-color" content="#fffdf8" />
+    <meta name="apple-mobile-web-app-title" content={homeApp.title} />
     <title>{title}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -607,27 +582,9 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
           <a href="/resources" aria-current={isActive('/resources') ? 'page' : undefined}>Resources</a>
           <a href="#contact">Contact</a>
         </nav>
-        <a href="/classes" class="classes-pill" data-classes-pill hidden={!CLASSES_PUBLIC} aria-current={isActive('/classes') ? 'page' : undefined}><span class="classes-pill__dot" aria-hidden="true"></span>Classes</a>
+        <a href="/classes" class="classes-pill" aria-current={isActive('/classes') ? 'page' : undefined}><span class="classes-pill__dot" aria-hidden="true"></span>Classes</a>
       </div>
     </header>
-    {!CLASSES_PUBLIC && (
-      <script is:inline>
-        // Preview of the beginner classes: ?preview=classes shows the Classes button
-        // (and remembers it), ?preview=off hides it again.
-        (function () {
-          var preview = new URLSearchParams(location.search).get('preview');
-          if (preview === 'classes') document.cookie = 'nycb_preview=classes; path=/; max-age=2592000; samesite=lax';
-          if (preview === 'off') document.cookie = 'nycb_preview=; path=/; max-age=0';
-          if (!/(?:^|;\s*)nycb_preview=classes(?:;|$)/.test(document.cookie)) return;
-          function apply() {
-            document.querySelectorAll('[data-classes-pill], [data-classes-show]').forEach(function (el) { el.hidden = false; });
-            document.querySelectorAll('[data-classes-hide]').forEach(function (el) { el.hidden = true; });
-          }
-          apply(); // the header button, right away
-          document.addEventListener('DOMContentLoaded', apply); // page content below the header
-        })();
-      </script>
-    )}
     <script>
       // Copy buttons next to email addresses: copy the address and say so.
       document.addEventListener('click', async (event) => {
@@ -689,7 +646,7 @@ const isActive = (href) => href === '/' ? currentPath === '/' : currentPath.star
       NYC Balboa &mdash; swing dancing in New York City
       <p class="footer-contact" id="contact">Contact us: <CopyEmail /></p>
       <p class="home-screen-link">
-        <button type="button" data-install-open {...(CLASSES_PUBLIC ? {} : { 'data-classes-show': true, hidden: true })}>
+        <button type="button" data-install-open>
           Add {homeApp.label} to your home screen
         </button>
       </p>

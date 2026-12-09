@@ -1,7 +1,7 @@
 // POST from the waitlist form shown when a role is full.
 
 import { ROLES } from '../../../lib/classes/config.js';
-import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
+import { getEnv } from '../../../lib/classes/env.js';
 import { addToWaitlist, SERIES_KEY } from '../../../lib/classes/registrations.js';
 import { stripeMode } from '../../../lib/stripe.js';
 
@@ -11,7 +11,6 @@ const seeOther = (location) => new Response(null, { status: 303, headers: { Loca
 
 export async function POST(context) {
   const { request, locals } = context;
-  if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
 
   const form = await request.formData();
   const seriesKey = String(form.get('series') || '');

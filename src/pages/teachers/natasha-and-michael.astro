@@ -1,17 +1,10 @@
 ---
 // Natasha Shevchenko and Michael Tan's joint bio. Michael's Bio button links here
 // (Natasha's goes to her own site).
-// Words: src/content/bio-natasha-michael.md. In preview with the classes, like /teachers.
-export const prerender = false;
-
+// Words: src/content/bio-natasha-michael.md.
 import Layout from '../../layouts/Layout.astro';
 import { Content } from '../../content/bio-natasha-michael.md';
-import { classesEnabled } from '../../lib/classes/preview.js';
 
-if (!classesEnabled(Astro)) {
-  return new Response('Not found', { status: 404 });
-}
-Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 <Layout title="Natasha Shevchenko & Michael Tan | NYC Balboa">
   <h1 class="bio-title">Natasha Shevchenko &amp; Michael Tan</h1>
