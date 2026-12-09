@@ -14,7 +14,7 @@ Community website for the NYC Balboa swing dance scene (nycbalboa.com). Maintain
 
 | On the site | URL | Words live in | Page template |
 |---|---|---|---|
-| Homepage intro | `/` | `src/content/homepage.md` | `src/pages/index.astro` (also: title, social icons, "Upcoming Events" list from the calendar; with `?preview=classes`, a YSBD "Classes & workshops" card, `src/components/HomeYsbdCard.astro`, listing upcoming YSBD events whose calendar description has the sync's `Register:` link) |
+| Homepage intro | `/` | `src/content/homepage.md` | `src/pages/index.astro` (also: title, social icons, "Upcoming Events" list from the calendar; a YSBD "Classes & workshops" card, `src/components/HomeYsbdCard.astro`, currently hidden for launch (`SHOW_YSBD_CARD = false` in `index.astro`, see issue #108; when on, it shows with `?preview=classes`), listing upcoming YSBD events whose calendar description has the sync's `Register:` link) |
 | Begin | `/begin` | `src/content/begin.md` | `src/pages/begin.astro` |
 | Socials | `/socials` | `src/content/socials.md` | `src/pages/socials.astro` |
 | Learn | `/learn` | `src/content/learn.md`; the Private Lessons teacher cards come from `src/data/teachers.js` | `src/pages/learn.astro` |
