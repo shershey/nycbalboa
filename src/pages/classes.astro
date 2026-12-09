@@ -83,13 +83,15 @@ const problem = problems[params.get('problem') ?? ''];
 const waitlisted = params.get('waitlisted');
 const regularSaving = bundle ? bundle.separate.Regular - bundle.prices.Regular : 0;
 
-// The two registration options, with each rate's total, for the form.
+// The two registration options, with each rate's total, for the form. Each note
+// line gives a series' dates, so the bundle shows when both series run.
+const dateRange = (s) => `${monthDay(s.firstClass)} – ${monthDay(s.weeks[s.weeks.length - 1].startsAt)}`;
 const options = series
   ? [
       {
         value: 'series',
         label: `${series.name} only`,
-        note: `${series.weeks.length} classes · ${series.pricing === 'door' ? 'door price' : 'in advance'}`,
+        note: [`${dateRange(series)} · ${series.weeks.length} classes${series.pricing === 'door' ? ' · door price' : ''}`],
         prices: series.prices,
         spotsLeft: series.spotsLeft,
       },
@@ -98,7 +100,10 @@ const options = series
             {
               value: 'bundle',
               label: 'Balboa 1 + 2 bundle',
-              note: `${series.weeks.length + bundle.partner.weeks.length} classes · Balboa 2 starts ${shortDay(bundle.partner.firstClass)}`,
+              note: [
+                `${series.name}: ${dateRange(series)}`,
+                `${bundle.partner.name}: ${dateRange(bundle.partner)} · ${series.weeks.length + bundle.partner.weeks.length} classes`,
+              ],
               prices: bundle.prices,
               spotsLeft: bundle.spotsLeft,
             },
@@ -214,7 +219,7 @@ try {
                   {options.map((o) => (
                     <label class="choice">
                       <input type="radio" name="option" id={'option-' + o.value} value={o.value} checked={o.value === chosen.value} data-option={JSON.stringify({ prices: o.prices, spotsLeft: o.spotsLeft })} />
-                      <span>{o.label}<em>{o.note}</em></span>
+                      <span>{o.label}{o.note.map((line) => <em>{line}</em>)}</span>
                     </label>
                   ))}
                 </div>
@@ -312,7 +317,7 @@ try {
       <p>You pay for a whole 6-week series at once, or for Balboa 1 and Balboa 2 together with the bundle.</p>
       <p class="online-nudge"><strong>Register online.</strong> It’s cheaper than paying at the door, and it holds your spot.</p>
       <PriceCards settings={settings} />
-      <p class="fine">You can join a series until week {settings.lastRegistrationWeek} starts.</p>
+      <p class="fine">You can join a series until week {settings.lastRegistrationWeek} starts. At the door you can pay by card, cash or Venmo.</p>
     </section>
   )}
 
