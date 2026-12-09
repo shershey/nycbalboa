@@ -3,7 +3,7 @@
   "name": "NYC Balboa Desk",
   "short_name": "Bal Desk",
   "description": "NYC Balboa organizers: door desk, roster and cash.",
-  "start_url": "/admin/desk?preview=classes",
+  "start_url": "/admin/desk",
   "scope": "/",
   "display": "minimal-ui",
   "background_color": "#f4efe5",

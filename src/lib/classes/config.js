@@ -4,7 +4,7 @@
 // While false, everything classes-related is hidden unless the visitor opened the
 // site with ?preview=classes (which remembers itself in a cookie; ?preview=off
 // clears it). Flip to true in a pull request to launch publicly.
-export const CLASSES_PUBLIC = false;
+export const CLASSES_PUBLIC = true;
 
 export const PREVIEW_COOKIE = 'nycb_preview';
 export const PREVIEW_VALUE = 'classes';
