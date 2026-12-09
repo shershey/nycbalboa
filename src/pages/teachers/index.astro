@@ -1,18 +1,11 @@
 ---
 // The beginner class teachers. Their cards (photo, contact, favorites, bio link,
 // videos) come from src/data/teachers.js, shared with /learn. Class listings
-// link here by id (Teachers tab of the classes sheet). In preview with the classes.
-export const prerender = false;
-
+// link here by id (Teachers tab of the classes sheet).
 import Layout from '../../layouts/Layout.astro';
 import TeacherCards from '../../components/TeacherCards.astro';
 import teachers from '../../data/teachers.js';
-import { classesEnabled } from '../../lib/classes/preview.js';
 
-if (!classesEnabled(Astro)) {
-  return new Response('Not found', { status: 404 });
-}
-Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
 <Layout title="Teachers | NYC Balboa">
   <header>

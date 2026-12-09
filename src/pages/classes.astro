@@ -14,16 +14,13 @@ import { Content as RolesHelp } from '../content/classes-roles.md';
 import { Content as Balboa2Note } from '../content/classes-balboa2.md';
 import { compiledContent as faqContent } from '../content/classes-faq.md';
 import { faqToDetails } from '../lib/classes/faq.js';
-import { CLASSES_PUBLIC, LIST_COOKIE, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
+import { LIST_COOKIE, RATES, ROLES, WAIVER_VERSION } from '../lib/classes/config.js';
 import { clockTime, longDay, loadClasses, money, pairOrderer, shortDay, timeRange } from '../lib/classes/model.js';
-import { classesEnabled, getEnv } from '../lib/classes/preview.js';
+import { getEnv } from '../lib/classes/env.js';
 import { stripeConfigured } from '../lib/stripe.js';
 import { getSignedInEmail } from '../lib/auth.js';
 import { findDoorPerson } from '../lib/classes/door-auth.js';
 
-if (!classesEnabled(Astro)) {
-  return new Response('Not found', { status: 404 });
-}
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const env = getEnv(Astro.locals);
@@ -84,7 +81,6 @@ const problems = {
 const problem = problems[params.get('problem') ?? ''];
 
 const waitlisted = params.get('waitlisted');
-const isPreview = !CLASSES_PUBLIC; // show technical details only before launch
 const regularSaving = bundle ? bundle.separate.Regular - bundle.prices.Regular : 0;
 
 // The two registration options, with each rate's total, for the form.
@@ -134,7 +130,6 @@ try {
   {!series && (
     <div class="notice">
       <p><strong>{loadError ? 'The class schedule is temporarily unavailable.' : 'The next series will be announced soon.'}</strong> Follow <a href="https://www.instagram.com/nycbalboa/" target="_blank" rel="noopener">@nycbalboa</a> for news, or come to <a href="/weekly-practice">Wednesday Practice</a>.</p>
-      {loadError && isPreview && <p class="notice__detail">Preview detail: {loadError.message}</p>}
     </div>
   )}
 
@@ -387,12 +382,6 @@ try {
 
   .notice p {
     margin: 0;
-  }
-
-  .notice__detail {
-    margin-top: 0.6rem !important;
-    color: var(--muted);
-    font-size: 0.85rem;
   }
 
   /* Desktop: summary, details and schedule on the left, registration on the right.
@@ -1054,15 +1043,5 @@ try {
   .weeks__teachers {
     color: var(--muted);
     font-size: 0.88rem;
-  }
-
-  .placeholder-note {
-    display: inline-block;
-    padding: 0.35rem 0.7rem;
-    color: #7a5a1f;
-    font-size: 0.88rem;
-    font-weight: 600;
-    background: rgba(189, 145, 69, 0.2);
-    border-radius: 0.3rem;
   }
 </style>

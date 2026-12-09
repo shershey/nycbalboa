@@ -5,7 +5,7 @@
 import { RATES, ROLES, WAIVER_VERSION } from '../../../lib/classes/config.js';
 import { getDoorPerson } from '../../../lib/classes/door-auth.js';
 import { doorSeries, loadClasses } from '../../../lib/classes/model.js';
-import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
+import { getEnv } from '../../../lib/classes/env.js';
 import { addDoorRegistration, DOOR_METHODS } from '../../../lib/classes/registrations.js';
 import { stripeMode } from '../../../lib/stripe.js';
 import { afterRegistration } from '../../../lib/classes/mailing-list.js';
@@ -16,7 +16,6 @@ const seeOther = (location) => new Response(null, { status: 303, headers: { Loca
 
 export async function POST(context) {
   const { request, locals, cookies } = context;
-  if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
   const env = getEnv(locals);
   let person;
   try {

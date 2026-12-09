@@ -4,9 +4,8 @@
 //   charge.refunded, charge.updated
 // charge.updated fills in the Stripe fee once it settles: card payments are
 // captured asynchronously, so the fee often isn't there yet at checkout.
-// Not behind the preview flag: Stripe has no preview cookie.
 
-import { getEnv } from '../../lib/classes/preview.js';
+import { getEnv } from '../../lib/classes/env.js';
 import { fillMissingFees, markRefunded, recordStripeRegistration } from '../../lib/classes/registrations.js';
 import { verifyWebhook } from '../../lib/stripe.js';
 import { afterRegistration } from '../../lib/classes/mailing-list.js';

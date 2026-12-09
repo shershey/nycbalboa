@@ -1,19 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { Content } from '../content/begin.md';
-import { Content as ClassesContent } from '../content/begin-classes.md';
-import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 ---
 <Layout title="Begin Your Journey — NYC Balboa">
-  {CLASSES_PUBLIC ? (
-    <div class="begin-page begin-page--classes"><ClassesContent /></div>
-  ) : (
-    <>
-      {/* Static page, so the classes preview is switched in the browser (see Layout.astro). */}
-      <div class="begin-page" data-classes-hide><Content /></div>
-      <div class="begin-page begin-page--classes" data-classes-show hidden><ClassesContent /></div>
-    </>
-  )}
+  <div class="begin-page begin-page--classes"><Content /></div>
 </Layout>
 
 <style>

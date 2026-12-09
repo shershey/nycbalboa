@@ -6,14 +6,11 @@ export const prerender = false;
 
 import Layout from '../layouts/Layout.astro';
 import { Content, frontmatter } from '../content/curriculum.md';
-import { CLASSES_PUBLIC } from '../lib/classes/config.js';
 import { LEVELS, levelName, loadClasses, parseCurriculum, shortDay } from '../lib/classes/model.js';
-import { classesEnabled, getEnv } from '../lib/classes/preview.js';
+import { getEnv } from '../lib/classes/env.js';
 
-if (!classesEnabled(Astro)) {
-  return new Response('Not found', { status: 404 });
-}
-Astro.response.headers.set('Cache-Control', 'private, no-store');
+// Topics come from a sheet copy that's at most a minute old; cache as long at the edge.
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60');
 
 let classes = null;
 try {
@@ -22,7 +19,6 @@ try {
   console.error('curriculum page: could not read the sheet', error);
 }
 const curriculum = classes?.curriculum ?? parseCurriculum([]);
-const anyTbd = LEVELS.some((level) => curriculum[level].some((w) => w.tbd));
 const levels = LEVELS.map((level) => {
   const next = classes?.series.find((s) => s.level === level && !s.over) ?? null;
   return {
@@ -40,7 +36,6 @@ const levels = LEVELS.map((level) => {
     <h1>What each week covers</h1>
   </header>
   <div class="intro"><Content /></div>
-  {anyTbd && !CLASSES_PUBLIC && <div class="placeholder-note">Placeholder: Jen Barnett is writing the curriculum. Topics marked “coming soon” are filled in from the Curriculum tab of the classes sheet.</div>}
 
   <div class="levels">
     {levels.map((l) => (
@@ -79,16 +74,6 @@ const levels = LEVELS.map((level) => {
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-  }
-
-  .placeholder-note {
-    display: inline-block;
-    padding: 0.35rem 0.7rem;
-    color: #7a5a1f;
-    font-size: 0.88rem;
-    font-weight: 600;
-    background: rgba(189, 145, 69, 0.2);
-    border-radius: 0.3rem;
   }
 
   .levels {

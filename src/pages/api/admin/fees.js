@@ -2,7 +2,7 @@
 // columns R and S) for online payments that don't have them yet. Organizers only.
 
 import { getDoorPerson } from '../../../lib/classes/door-auth.js';
-import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
+import { getEnv } from '../../../lib/classes/env.js';
 import { fillMissingFees, SERIES_KEY } from '../../../lib/classes/registrations.js';
 import { stripeMode } from '../../../lib/stripe.js';
 
@@ -12,7 +12,6 @@ const seeOther = (location) => new Response(null, { status: 303, headers: { Loca
 
 export async function POST(context) {
   const { request, locals, cookies } = context;
-  if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
   const env = getEnv(locals);
 
   let person;

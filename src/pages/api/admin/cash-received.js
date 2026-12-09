@@ -2,7 +2,7 @@
 // handed over. Only people with "Receives money" ticked on the Door access tab.
 
 import { getDoorPerson } from '../../../lib/classes/door-auth.js';
-import { classesEnabled, getEnv } from '../../../lib/classes/preview.js';
+import { getEnv } from '../../../lib/classes/env.js';
 import { markHandedOver } from '../../../lib/classes/registrations.js';
 
 export const prerender = false;
@@ -11,7 +11,6 @@ const seeOther = (location) => new Response(null, { status: 303, headers: { Loca
 
 export async function POST(context) {
   const { request, locals, cookies } = context;
-  if (!classesEnabled(context)) return new Response('Not found', { status: 404 });
   const env = getEnv(locals);
 
   let person;

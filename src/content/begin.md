@@ -1,58 +1,77 @@
 <header class="begin-intro">
   <h1>Begin Your Journey</h1>
-  <p class="begin-lede">New to Balboa in NYC? We’ve got you covered. Choose the path that feels right for you—there’s no partner or prior experience required.</p>
+  <p class="begin-lede">New to Balboa in NYC? We’ve got you covered. No partner or prior experience required.</p>
 </header>
 
-<section class="path-grid" aria-label="Ways to begin learning Balboa">
-  <article class="path-card">
-    <div class="path-number" aria-hidden="true">01</div>
-    <p class="path-label">Best first step</p>
-    <h2>Try a Beginner Crash Course</h2>
-    <p>Perfect if you’ve never danced before or want to brush up on the basics. Crash courses are usually offered once a month at You Should Be Dancing Studios.</p>
-    <a class="path-link" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the current schedule <span aria-hidden="true">→</span></a>
-  </article>
+<h2 class="step-heading"><span class="step-number">01</span> Start here: pick one</h2>
 
+<p class="step-intro">Both are a great way to start from zero. The difference is the format: an hour a week for six weeks, or an intensive weekend.</p>
+
+<section class="path-grid" aria-label="Ways to start">
   <article class="path-card">
-    <div class="path-number" aria-hidden="true">02</div>
-    <p class="path-label">Build your foundation</p>
-    <h2>Take a Weekly Beginner Class</h2>
-    <p>During most of the year, You Should Be Dancing Studios offers drop-in beginner Balboa classes on Tuesday evenings.</p>
+    <p class="path-label">One hour a week for six weeks</p>
+    <h2>Join a beginner series with NYC Balboa</h2>
+    <p>Every Wednesday, 7–8pm, in the Wednesday Practice studio at the New Yorker Hotel. Beginner Balboa 1 and Beginner Balboa 2 take turns, so a new Balboa 1 starts every 12 weeks.</p>
     <ul class="path-benefits">
-      <li>Learn the fundamentals</li>
-      <li>Meet other dancers</li>
-      <li>Become part of the community</li>
+      <li>Learn a little each week, with time to practice in between</li>
+      <li>Pay for the 6-week series, with student prices, or save with the Balboa 1 + 2 bundle</li>
+      <li>Stay after class for practice</li>
     </ul>
-    <a class="path-link" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the current schedule <span aria-hidden="true">→</span></a>
+    <a class="path-link" href="/classes">See dates and register <span aria-hidden="true">→</span></a>
   </article>
 
   <article class="path-card">
-    <div class="path-number" aria-hidden="true">03</div>
-    <p class="path-label">Learn at your own pace</p>
-    <h2>Book a Private Lesson</h2>
-    <p>Schedule a private lesson with one of the teachers on our Learn page for personalized instruction. One-on-one attention lets you learn at your own pace, and some instructors may offer sliding-scale pricing—don’t hesitate to ask.</p>
-    <a class="path-link" href="/learn">Meet NYC teachers <span aria-hidden="true">→</span></a>
+    <p class="path-label">One weekend</p>
+    <h2>Take a beginner crash course</h2>
+    <p>A weekend intensive at You Should Be Dancing Studios, usually 2 hours on Saturday and 2 hours on Sunday. Crash courses usually run about once a month.</p>
+    <ul class="path-benefits">
+      <li>Learn the fundamentals in one weekend</li>
+      <li>Great if weeknights are hard for you</li>
+    </ul>
+    <a class="path-link" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the YSBD schedule <span aria-hidden="true">→</span></a>
+  </article>
+</section>
+
+<h2 class="step-heading"><span class="step-number">02</span> Keep building</h2>
+
+<section class="path-grid" aria-label="Ways to keep learning">
+  <article class="path-card">
+    <p class="path-label">Next six weeks</p>
+    <h2>Take Balboa 2</h2>
+    <p>Balboa 2 starts right after Balboa 1 and builds on it, so take Balboa 1 first or come with equivalent experience. Not sure? If you don’t know what’s in the <a href="/curriculum#balboa-1">Balboa 1 curriculum</a>, start with Balboa 1. Lots of dancers repeat each series, and it gets more fun every time.</p>
+    <a class="path-link" href="/classes">See upcoming series <span aria-hidden="true">→</span></a>
   </article>
 
   <article class="path-card">
-    <div class="path-number" aria-hidden="true">04</div>
-    <p class="path-label">Practice what you know</p>
-    <h2>Come to a Practice Session</h2>
-    <p>Already know a few basics or fancy moves? Wednesday Practice is one of the friendliest places to improve.</p>
-    <dl class="practice-times">
-      <div>
-        <dt><span data-from="2026-12-23T21:30" data-then="8–9">7:30–8:30</span></dt>
-        <dd>Open practice and informal help</dd>
-      </div>
-      <div>
-        <dt><span data-from="2026-12-23T21:30" data-then="9–10">8:30–9:30</span></dt>
-        <dd>Hosts answer questions and work through material</dd>
-      </div>
-    </dl>
-    <p class="alternate-note">Weekday evenings not your thing? There’s also a monthly Sunday daytime practice—check the Calendar for the next date.</p>
+    <p class="path-label">Once you have the basics</p>
+    <h2>Take an intermediate or advanced workshop</h2>
+    <p>You Should Be Dancing Studios runs intermediate and advanced Balboa workshops. They’re on our Calendar and the YSBD schedule.</p>
     <div class="path-actions">
-      <a class="path-link" href="/weekly-practice">Visit Weekly Practice <span aria-hidden="true">→</span></a>
+      <a class="path-link" href="/calendar">See the Calendar <span aria-hidden="true">→</span></a>
+      <a class="path-link path-link-secondary" href="https://www.youshouldbedancing.nyc/" target="_blank" rel="noopener">Check the YSBD schedule <span aria-hidden="true">→</span></a>
+    </div>
+  </article>
+</section>
+
+<h2 class="step-heading"><span class="step-number">03</span> Practice and get feedback</h2>
+
+<section class="path-grid" aria-label="Ways to practice">
+  <article class="path-card">
+    <p class="path-label">Wednesdays</p>
+    <h2>Come to Wednesday Practice</h2>
+    <p>Stay after class, or come on any Wednesday. It’s one of the friendliest places to try out what you’ve learned, and the hosts are happy to help.</p>
+    <p class="alternate-note">There’s also a monthly Sunday daytime practice. Check the Calendar for the next date.</p>
+    <div class="path-actions">
+      <a class="path-link" href="/weekly-practice">Times and directions <span aria-hidden="true">→</span></a>
       <a class="path-link path-link-secondary" href="/calendar">See the Calendar <span aria-hidden="true">→</span></a>
     </div>
+  </article>
+
+  <article class="path-card">
+    <p class="path-label">At your own pace</p>
+    <h2>Book a private lesson</h2>
+    <p>One-on-one attention with one of the teachers on our Learn page. Some instructors offer sliding-scale pricing, so don’t hesitate to ask.</p>
+    <a class="path-link" href="/learn">Meet NYC teachers <span aria-hidden="true">→</span></a>
   </article>
 </section>
 
@@ -60,7 +79,7 @@
   <p class="next-step-kicker">Ready for more?</p>
   <div>
     <h2>Already know your basics?</h2>
-    <p>The You Should Be Dancing intermediate and advanced classes on Tuesday evenings are a great next step. Explore the Learn page for more options.</p>
+    <p>Intermediate and advanced workshops at You Should Be Dancing are a great next step, and they’re all on the Calendar. Explore the Learn page for private lessons and more.</p>
   </div>
   <a href="/learn">Explore classes <span aria-hidden="true">→</span></a>
 </aside>
