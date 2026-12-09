@@ -22,10 +22,13 @@ const [{ events: calendarEvents, error: calendarError }, classes] = await Promis
 ]);
 
 // The agenda shows the next 7 days; the YSBD card looks further ahead for anything
-// with a registration link. Like the class card, it only shows with ?preview=classes for now.
+// with a registration link. Hidden for launch (Natasha's call); set SHOW_YSBD_CARD
+// to true to bring it back (it then shows with ?preview=classes, like the class card).
+// Tracking: GitHub issue #108 (make YSBD classes very discoverable).
+const SHOW_YSBD_CARD = false;
 const weekAhead = Date.now() + 7 * 86400000;
 const upcomingEvents = calendarEvents.filter((event) => event.start < weekAhead);
-const signups = showClasses ? ysbdSignups(calendarEvents) : [];
+const signups = SHOW_YSBD_CARD && showClasses ? ysbdSignups(calendarEvents) : [];
 
 // Fetched live on each request (not baked in at build time) so newly added
 // calendar events appear without a redeploy. Cache briefly at the edge to keep
