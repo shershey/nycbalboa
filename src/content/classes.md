@@ -1,9 +1,3 @@
-## Signing up at the door
-
-**Card:** scan the QR code on the sign-in table, or tap your card on the organizer’s phone.
-
-**Cash or Venmo:** pay an organizer at the table and they’ll add you to the list.
-
 ## After your series
 
 - **Stay for practice.** [Wednesday Practice](/weekly-practice) starts right after class.
